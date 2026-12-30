@@ -1,3 +1,6 @@
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { treeFactory, noiseField } from './Nature';
 import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
@@ -190,9 +193,20 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   world.createCollider(RAPIER.ColliderDesc.cuboid(175, 0.1, 250).setTranslation(65, -0.1, -166), world.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
 
   const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(180, 39),
+    new THREE.PlaneGeometry(180, 39, 512, 112),
     surface('aerial_asphalt_01', 16, 3.47, '#b4a795'),
   );
+  const relief=noiseField();
+  road.material.displacementMap=relief;
+  road.material.displacementScale=0.014;
+  road.material.displacementBias=-0.007;
+  road.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      float n = texture2D(roughnessMap,vRoughnessMapUv*0.31).r;
+      roughnessFactor=clamp(roughnessFactor*(0.67+0.48*n),0.27,1.0);
+    `);
+  };
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.01, 29);
   road.receiveShadow = true;
@@ -235,6 +249,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     color: '#504435', roughness: 0.085, metalness: 0.38, envMapIntensity: 1.2
   });
   const wetEarth = material('#483728',0.42);
+  const pools: THREE.BufferGeometry[]=[];
   function puddle(x:number,z:number,w:number,d:number) {
     const outline = new THREE.Shape();
     for (let i=0;i<96;i++) {
@@ -245,6 +260,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       else outline.lineTo(u,v);
     }
     const geo = new THREE.ShapeGeometry(outline);
+    pools.push(geo.clone().translate(x,-z,0));
     for (const finish of [wetEarth,water]) {
       const patch = new THREE.Mesh(geo,finish);
       patch.rotation.x = -Math.PI/2;
@@ -257,6 +273,15 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const [x,z,w,d] of [[-13,7,5,1.4],[4,9,6,1.1],[23,6,4,1.2],
     [30,8,2,0.65],[-4,27,4,0.8],[10,31.4,3.6,0.75],[17,31,1,0.5],[-24,49,6,1.2]])
     puddle(x,z,w,d);
+
+  const mirror = new Reflector(mergeGeometries(pools),{
+    textureWidth:512,textureHeight:256,color:0x756f65,clipBias:0.001,multisample:0
+  });
+  mirror.name='Road reflections';
+  mirror.rotation.x=-Math.PI/2;
+  mirror.position.y=0.028;
+  mirror.visible=false;
+  scene.add(mirror);
 
   // A single shallow pier carries the sign and matches the two end piers.
   function gatePier(x:number,z:number) {
@@ -308,8 +333,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     createPalm(x,-2,Math.abs(x)>8 ? 10 : 11.6);
 
   // Layered tree crowns break up the skyline behind the perimeter wall.
-  const foliage = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1, 1), material('#ffffff'), 4800);
+  const growTree=treeFactory(instances);
   let seed = 97;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const branch = new THREE.Object3D();
@@ -326,30 +350,15 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   hedge.castShadow = hedge.receiveShadow = true;
   scene.add(hedge);
-  let crownCount = 0;
+
   for (let tree = 0; tree < 60; tree++) {
     const x = tree * 3 - 89 + random();
     const z = tree%3===0 ? 56+random()*8 : -18-random()*14;
     if (z<0 && Math.abs(x)<55) continue;
     const height = 5 + random()*7;
     block(x,height/2,z,0.65,height,0.65,'#514536');
-    for (let j=0; j<80; j++) {
-      const angle = random()*Math.PI*2;
-      const elevation = random()*2-1;
-      const radius = Math.sqrt(1-elevation*elevation)*random()*3.6;
-      branch.position.set(x+radius*Math.cos(angle),height+3*elevation,z+radius*Math.sin(angle));
-      branch.scale.set(0.5+random(),0.35+random(),0.6+random());
-      branch.rotation.set(random(),angle,random());
-      branch.updateMatrix();
-      const index = crownCount++;
-      foliage.setMatrixAt(index,branch.matrix);
-      foliage.setColorAt(index,new THREE.Color().setHSL(
-        0.21+random()*0.08,0.32+random()*0.22,0.065+random()*0.065+elevation*0.035));
-    }
+    growTree(x,z,height);
   }
-  foliage.count = crownCount;
-  foliage.castShadow = foliage.receiveShadow = true;
-  scene.add(foliage);
 
   // Shopfront and printed fascia.
   const blue = material('#072c71');
@@ -520,12 +529,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const [x,d] of trees) {
     const height = 4+random()*3;
     block(x,height/2,-d,0.44,height,0.44,'#62513b',true);
-    for (let j=0;j<12;j++) {
-      branch.position.set(x+random()*3-1.5,height+random()*3,-d+random()*3-1.5);
-      branch.scale.setScalar(1+random()*1.2);
-      branch.rotation.y = random()*6;
-      instances.add(crown,leaves,branch,new THREE.Color().setHSL(0.22+random()*0.08,0.45,0.07+random()*0.09));
-    }
+    growTree(x,z,height);
   }
   // Engineering rotunda and circular arrival drive.
   const [fx,fd] = fountain;

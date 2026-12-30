@@ -1,3 +1,4 @@
+import { dustCloud } from './Nature';
 import { Traffic } from './Traffic';
 import { CameraEffects } from './CameraEffects';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -21,6 +22,7 @@ const PLAYER_MODEL_GROUND_OFFSET = 0.86;
 export class Game {
   private readonly root: HTMLElement;
   private readonly scene = new THREE.Scene();
+  private readonly dust = dustCloud(this.scene);
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
   private readonly entranceDestination = new THREE.Vector3(-12, 0.9, -8.4);
   private readonly raycaster = new THREE.Raycaster();
@@ -72,7 +74,7 @@ export class Game {
     sun.shadow.camera.right = 75;
     sun.shadow.camera.top = 60;
     sun.shadow.camera.bottom = -60;
-    sun.shadow.radius = 2;
+    sun.shadow.radius = 3;
     sun.shadow.bias = -0.00015;
     sun.shadow.normalBias = 0.025;
     this.scene.add(sun);
@@ -190,6 +192,7 @@ export class Game {
       !this.paused && this.currentSprint,
       time,
     );
+    this.dust(this.paused ? 0 : dt,this.camera,this.quality !== 'low');
     this.effects.render(this.renderer, this.scene, this.camera, this.paused || this.quality === 'low' ? 0 : dt);
   };
 
@@ -233,6 +236,8 @@ export class Game {
 
   private applyQuality(preset: QualityPreset): void {
     this.quality = preset;
+    const mirror=this.scene.getObjectByName('Road reflections');
+    if(mirror) mirror.visible=preset==='ultra';
     if (!this.renderer) return;
     const settings: Record<QualityPreset, { ratio: number; shadows: boolean; shadowSize: number; exposure: number }> = {
       low: { ratio: 1, shadows: false, shadowSize: 512, exposure: 1.08 },
@@ -245,7 +250,11 @@ export class Game {
     this.renderer.shadowMap.enabled = selected.shadows;
     this.renderer.toneMappingExposure = selected.exposure;
     const sun = this.scene.children.find((object): object is THREE.DirectionalLight => (object as THREE.DirectionalLight).isDirectionalLight);
-    if (sun) sun.shadow.mapSize.set(selected.shadowSize, selected.shadowSize);
+    if (sun && selected.shadowSize!==sun.shadow.mapSize.x) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map=null;
+      sun.shadow.mapSize.set(selected.shadowSize,selected.shadowSize);
+    }
     this.resize();
   }
 }

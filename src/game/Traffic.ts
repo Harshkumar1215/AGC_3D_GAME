@@ -16,6 +16,7 @@ function vehicleModel(kind: number) {
   function add(g: THREE.BufferGeometry, x: number, y: number, z: number, hex: string) {
     const geometry = g.index ? g.toNonIndexed() : g;
     const color = new THREE.Color(hex);
+    if(hex==="#fff6ce" || hex==="#e21e16") color.multiplyScalar(5);
     const colors = new Float32Array(geometry.attributes.position.count * 3);
     for (let i=0; i<colors.length; i+=3) color.toArray(colors,i);
     geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
@@ -42,6 +43,12 @@ function vehicleModel(kind: number) {
   if (van) box(2.76,height-base,1.8,-1.23,(height+base)/2,0,'#ece8dd',0.1);
   box(0.06,0.26,1,length/2,0.58,0,'#171b1d');
   for (const side of [-1,1]) {
+    box(length-0.4,0.095,0.07,0,0.3,side*0.93,'#22262b');
+    box(0.024,base-0.4,0.02,-0.04,base/2+0.14,side*0.932,'#252b34');
+    for (const door of [-0.97,0.17])
+      box(0.22,0.046,0.04,door,base-0.14,side*0.94,'#bbc0c7');
+    if(kind===1) box(2.3,0.065,0.07,-0.4,height+0.04,side*0.62,'#777f87');
+    for(let i=0;i<3;i++) box(0.05,0.019,0.96,length/2+0.035,0.5+i*0.07,0,'#9ca3a9');
     box(0.09,height-base,0.08,0,(height+base)/2,side*0.81,'#15191e');
     box(0.22,0.14,0.22,0.83,base+0.08,side*0.97,'#23252a');
     box(0.08,0.16,0.4,length/2-0.03,base-0.2,side*0.62,'#fff6ce');
@@ -49,6 +56,9 @@ function vehicleModel(kind: number) {
     box(0.06,0.14,0.48,side*length/2,0.45,0,'#ece7cf');
     for (const end of [-1,1]) {
       const x = end*(length/2-0.8);
+      const arch=new THREE.TorusGeometry(0.38,0.042,6,20,Math.PI);
+      add(arch,x,0.36,side*0.94,'#20232a');
+      for(let k=0;k<4;k++) add(new THREE.BoxGeometry(0.38,0.034,0.022).rotateZ(k*Math.PI/4),x,0.36,side*1.014,'#d3dde4');
       for (const [radius,offset,color] of [[0.355,0.87,'#151518'],[0.21,0.992,'#a9afb2'],[0.1,1.005,'#41454a']] as const)
         add(new THREE.CylinderGeometry(radius,radius,offset<0.9?0.24:0.02,20).rotateX(Math.PI/2),x,0.36,side*offset,color);
     }
@@ -108,8 +118,12 @@ export class Traffic {
       const model = vehicleModel(kind);
       const meshes = [
         new THREE.InstancedMesh(model.body,new THREE.MeshStandardMaterial({metalness:0.42,roughness:0.25}),8),
-        new THREE.InstancedMesh(model.trim,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.38}),8)
+        new THREE.InstancedMesh(model.trim,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.32}),8)
       ];
+      meshes[1].material.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+          'totalEmissiveRadiance += max(vColor.rgb-vec3(1.0),vec3(0.0));');
+      };
       for (const mesh of meshes) {
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.castShadow = mesh.receiveShadow = true;
