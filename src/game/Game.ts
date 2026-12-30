@@ -105,7 +105,7 @@ export class Game {
     if (this.input.isPausePressed() && !this.previousEscape) this.ui.setPaused(!this.paused);
     this.previousEscape = this.input.isPausePressed();
     if (!this.paused) {
-      this.cameraYaw = this.input.readCamera(this.camera, dt, this.cameraYaw);
+      this.cameraYaw = this.input.readCamera(this.cameraYaw);
       const movement = this.input.movement();
       this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
       this.player.update(dt, movement, this.cameraYaw);

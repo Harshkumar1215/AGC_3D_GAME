@@ -81,8 +81,11 @@ export class GameUI {
       else void document.documentElement.requestFullscreen();
     });
     document.addEventListener('fullscreenchange', () => {
-      const button = document.querySelector<HTMLElement>('#fullscreen-button small');
-      if (button) button.textContent = document.fullscreenElement ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
+      const button = document.querySelector<HTMLElement>('#fullscreen-button');
+      if (button) {
+        button.textContent = document.fullscreenElement ? '↙' : '⛶';
+        button.title = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      }
     });
   }
 
