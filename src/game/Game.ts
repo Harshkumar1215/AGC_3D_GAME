@@ -173,10 +173,17 @@ export class Game {
       this.world.step();
     }
     this.updateCamera(dt);
+    const sun = this.scene.children.find(o => o instanceof THREE.DirectionalLight);
+    if (sun instanceof THREE.DirectionalLight) {
+      const x = Math.round(this.camera.position.x / 10)*10;
+      const z = Math.round(this.camera.position.z / 10)*10;
+      sun.target.position.set(x,0,z);
+      sun.position.set(x-38,48,z+12);
+    }
     this.ui.update(
       this.player.position(),
       this.entranceDestination,
-      this.player.group.rotation.y,
+      this.cameraYaw,
       this.player.lastSpeed,
       !this.paused && this.currentSprint,
       time,

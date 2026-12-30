@@ -1,3 +1,4 @@
+import { mapSvg, buildings, lawns, roads } from './campus.ts';
 import * as THREE from 'three';
 
 type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
@@ -15,6 +16,8 @@ export class GameUI {
   private readonly context: CanvasRenderingContext2D;
   private paused = false;
   private settingsReturnToPause = false;
+  private readonly atlas = document.createElement('dialog');
+  private readonly marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
   private lastMapUpdate = 0;
 
   constructor(callbacks: UICallbacks) {
@@ -24,6 +27,28 @@ export class GameUI {
     if (!map || !context) throw new Error('Unable to initialize the minimap.');
     this.minimap = map;
     this.context = context;
+    this.atlas.id = 'campus-map';
+    this.atlas.setAttribute('aria-label', 'AGC campus map');
+    this.atlas.innerHTML = mapSvg() + '<button aria-label="Close map">?</button>';
+    this.marker.setAttribute('r','5');
+    this.marker.setAttribute('fill','#00eaff');
+    this.marker.setAttribute('stroke','#fff');
+    this.marker.setAttribute('stroke-width','1.5');
+    this.atlas.querySelector('svg')!.append(this.marker);
+    document.querySelector('#game-root')!.append(this.atlas);
+    const toggleMap = () => {
+      if (this.atlas.open) return this.atlas.close();
+      if (this.paused) return;
+      this.callbacks.onPauseChange(true);
+      this.atlas.showModal();
+    };
+    this.atlas.addEventListener('close', () => this.callbacks.onPauseChange(false));
+    this.atlas.querySelector('button')!.addEventListener('click', toggleMap);
+    document.querySelector('#campus-button')!.addEventListener('click', toggleMap);
+    window.addEventListener('keydown', event => {
+      if (event.code === 'KeyM' && !event.repeat) toggleMap();
+      if (this.atlas.open && event.code === 'Escape') event.stopImmediatePropagation();
+    }, true);
     this.bindButtons();
   }
 
@@ -34,14 +59,18 @@ export class GameUI {
   }
 
   update(position: THREE.Vector3, destination: THREE.Vector3, yaw: number, speed: number, sprinting: boolean, now: number): void {
+    this.marker.setAttribute('cx', String(position.x));
+    this.marker.setAttribute('cy', String(position.z));
     const status = document.querySelector<HTMLElement>('#movement-status');
     const meter = document.querySelector<HTMLElement>('#sprint-meter');
     const distance = document.querySelector<HTMLElement>('#destination-distance');
     if (status) status.textContent = speed < 0.35 ? 'IDLE' : sprinting ? 'SPRINT' : 'WALK';
     if (meter) meter.style.width = `${Math.min(100, speed / 8.3 * 100)}%`;
     if (distance) {
+      const title = document.querySelector('#objective-title');
+      if (title) title.textContent = position.z < -10 ? 'Explore campus ? M for map' : 'Reach AGC Main Entrance';
       const metres = Math.hypot(position.x - destination.x, position.z - destination.z);
-      distance.textContent = metres <= 2 ? 'REACHED' : `${Math.round(metres)} m`;
+      distance.textContent = position.z < -10 ? Math.round(metres) + ' m to gate' : metres <= 2 ? 'REACHED' : `${Math.round(metres)} m`;
     }
     if (now - this.lastMapUpdate > 90) {
       this.lastMapUpdate = now;
@@ -106,8 +135,18 @@ export class GameUI {
     c.clip();
     c.fillStyle = '#17221e';
     c.fillRect(0, 0, w, h);
-    const px = (x: number) => w / 2 + x * 1.28;
-    const py = (z: number) => h / 2 + (z - 20) * 1.28;
+    const px = (x: number) => w / 2 + (x-position.x) * 1.28;
+    const py = (z: number) => h / 2 + (z - position.z) * 1.28;
+    for (const [,x,d,width,depth] of lawns) {
+      c.fillStyle = '#426844';
+      c.fillRect(px(x-width/2),py(-d-depth/2),width*1.28,depth*1.28);
+    }
+    c.fillStyle = '#78786e';
+    for (const [x,d,width,depth] of roads)
+      c.fillRect(px(x-width/2),py(-d-depth/2),width*1.28,depth*1.28);
+    c.fillStyle = '#b48a68';
+    for (const [,x,d,width,depth] of buildings)
+      c.fillRect(px(x-width/2),py(-d-depth/2),width*1.28,depth*1.28);
     c.fillStyle = '#5c5b52';
     c.fillRect(0, py(8), w, 7);
     c.fillStyle = '#373d3b';
@@ -141,7 +180,7 @@ export class GameUI {
     const playerX = px(position.x);
     const playerY = py(position.z);
     c.translate(playerX, playerY);
-    c.rotate(yaw);
+    c.rotate(-yaw);
     c.fillStyle = '#f2eee4';
     c.beginPath();
     c.moveTo(0, -8);

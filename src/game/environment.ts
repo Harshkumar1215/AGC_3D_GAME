@@ -411,7 +411,6 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const x of [-92,92]) block(x,3,31,2,6,84,slate,true);
   block(0,3,72,188,6,2,slate,true);
   // Open the two entrance lanes onto the mapped grounds.
-  block(132,-0.01,-10,84,0.02,2,slate);
   block((90+west)/2,1.5,-10,west-90,3,1,concrete,true);
   for (let i=1; i<outline.length; i++) {
     const [a,b] = outline[i];

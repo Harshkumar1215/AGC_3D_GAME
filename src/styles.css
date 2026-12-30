@@ -104,3 +104,8 @@ button { color: inherit; cursor: pointer; }
 @media (max-height: 650px) and (min-width: 850px) {
   .objective-banner { top: 75px; left: auto; right: 3%; transform: none; min-width: 0; padding: 6px 10px; }
 }
+
+#campus-map { margin: auto; padding: 0; border: 1px solid #95ac92; border-radius: 15px; background: #112726; color: white; }
+#campus-map::backdrop { background: #081417cc; }
+#campus-map svg { width: min(92vw, 61vh); height: auto; display: block; }
+#campus-map button { position: absolute; right: 6px; top: 5px; color: white; background: #29403e; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 23px; cursor: pointer; }
