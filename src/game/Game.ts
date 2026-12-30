@@ -1,0 +1,153 @@
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { buildEnvironment } from './environment';
+import { InputManager } from './InputManager';
+import { PlayerController } from './PlayerController';
+import { GameUI } from './UI';
+
+type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
+
+export class Game {
+  private readonly root: HTMLElement;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(58, 1, 0.1, 400);
+  private readonly raycaster = new THREE.Raycaster();
+  private renderer!: THREE.WebGLRenderer;
+  private world!: RAPIER.World;
+  private player!: PlayerController;
+  private input!: InputManager;
+  private ui!: GameUI;
+  private paused = false;
+  private previousEscape = false;
+  private cameraYaw = 0;
+  private cameraDistance = 7.2;
+  private targetCameraDistance = 7.2;
+  private lastTime = 0;
+  private quality: QualityPreset = 'high';
+  private readonly blockers: THREE.Object3D[] = [];
+  private currentSprint = false;
+
+  constructor(root: HTMLElement) {
+    this.root = root;
+  }
+
+  async start(): Promise<void> {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(this.root.clientWidth, this.root.clientHeight);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.domElement.setAttribute('aria-label', '3D game view. Click to capture mouse.');
+    this.root.appendChild(this.renderer.domElement);
+
+    this.scene.background = new THREE.Color('#a9b5b7');
+    this.scene.fog = new THREE.FogExp2('#a9b5b7', 0.0028);
+    this.camera.position.set(0, 3.2, 25);
+    this.camera.lookAt(0, 1, 18);
+
+    const ambient = new THREE.HemisphereLight('#e7efff', '#777568', 1.55);
+    this.scene.add(ambient);
+    const sun = new THREE.DirectionalLight('#fff0d6', 3.1);
+    sun.position.set(-38, 48, 24);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -75;
+    sun.shadow.camera.right = 75;
+    sun.shadow.camera.top = 60;
+    sun.shadow.camera.bottom = -60;
+    sun.shadow.bias = -0.00015;
+    sun.shadow.normalBias = 0.025;
+    this.scene.add(sun);
+    sun.target.position.set(0, 0, 12);
+    this.scene.add(sun.target);
+
+    await RAPIER.init();
+    this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    buildEnvironment(this.scene, this.world);
+    this.scene.traverse((object) => {
+      if (object.userData.cameraBlocker) this.blockers.push(object);
+    });
+    this.player = new PlayerController(this.world, this.scene);
+    this.input = new InputManager(this.renderer.domElement);
+    this.ui = new GameUI({
+      onPauseChange: (paused) => { this.paused = paused; if (paused && document.pointerLockElement) document.exitPointerLock(); },
+      onQualityChange: (preset) => this.applyQuality(preset),
+      onSensitivityChange: (sensitivity) => { this.input.sensitivity = sensitivity; },
+      onCameraReset: () => { this.cameraYaw = this.player.group.rotation.y; this.targetCameraDistance = 7.2; },
+    });
+    this.applyQuality(this.quality);
+
+    window.addEventListener('resize', this.resize);
+    this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: true });
+    this.renderer.setAnimationLoop(this.frame);
+  }
+
+  private readonly resize = (): void => {
+    const width = Math.max(1, this.root.clientWidth);
+    const height = Math.max(1, this.root.clientHeight);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    const ratio: Record<QualityPreset, number> = { low: 1, medium: 1.25, high: 1.6, ultra: 1.9 };
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio[this.quality]));
+    this.renderer.setSize(width, height);
+  };
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    this.targetCameraDistance = THREE.MathUtils.clamp(this.targetCameraDistance + event.deltaY * 0.008, 3.2, 13);
+  };
+
+  private readonly frame = (time: number): void => {
+    const dt = this.lastTime ? Math.min((time - this.lastTime) / 1000, 0.05) : 1 / 60;
+    this.lastTime = time;
+    if (this.input.isPausePressed() && !this.previousEscape) this.ui.setPaused(!this.paused);
+    this.previousEscape = this.input.isPausePressed();
+    if (!this.paused) {
+      this.cameraYaw = this.input.readCamera(this.camera, dt, this.cameraYaw);
+      const movement = this.input.movement();
+      this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
+      this.player.update(dt, movement, this.cameraYaw);
+      this.world.timestep = dt;
+      this.world.step();
+    }
+    this.updateCamera(dt);
+    this.ui.update(this.player.position(), this.player.group.rotation.y, this.player.lastSpeed, !this.paused && this.currentSprint, time);
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  private updateCamera(dt: number): void {
+    const playerPosition = this.player.position();
+    const lookTarget = playerPosition.clone().add(new THREE.Vector3(0, 0.75, 0));
+    const horizontal = new THREE.Vector3(Math.sin(this.cameraYaw), 0, Math.cos(this.cameraYaw));
+    const desiredOffset = horizontal.multiplyScalar(this.cameraDistance).add(new THREE.Vector3(0, 2.7, 0));
+    const desiredDirection = desiredOffset.clone().normalize();
+    this.raycaster.set(lookTarget, desiredDirection);
+    this.raycaster.far = this.targetCameraDistance;
+    const hit = this.raycaster.intersectObjects(this.blockers, true)[0];
+    const allowedDistance = hit ? Math.max(2.1, hit.distance - 0.35) : this.targetCameraDistance;
+    this.cameraDistance += (allowedDistance - this.cameraDistance) * Math.min(1, dt * 8);
+    const destination = lookTarget.clone().add(desiredDirection.multiplyScalar(this.cameraDistance));
+    this.camera.position.lerp(destination, Math.min(1, dt * 7));
+    this.camera.lookAt(lookTarget);
+  }
+
+  private applyQuality(preset: QualityPreset): void {
+    this.quality = preset;
+    if (!this.renderer) return;
+    const settings: Record<QualityPreset, { ratio: number; shadows: boolean; shadowSize: number; exposure: number }> = {
+      low: { ratio: 1, shadows: false, shadowSize: 512, exposure: 1.08 },
+      medium: { ratio: 1.25, shadows: true, shadowSize: 1024, exposure: 1.1 },
+      high: { ratio: 1.6, shadows: true, shadowSize: 2048, exposure: 1.12 },
+      ultra: { ratio: 1.9, shadows: true, shadowSize: 3072, exposure: 1.15 },
+    };
+    const selected = settings[preset];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, selected.ratio));
+    this.renderer.shadowMap.enabled = selected.shadows;
+    this.renderer.toneMappingExposure = selected.exposure;
+    const sun = this.scene.children.find((object): object is THREE.DirectionalLight => (object as THREE.DirectionalLight).isDirectionalLight);
+    if (sun) sun.shadow.mapSize.set(selected.shadowSize, selected.shadowSize);
+    this.resize();
+  }
+}

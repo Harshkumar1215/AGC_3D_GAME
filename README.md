@@ -1,2 +1,42 @@
-# AGC_3D_GAME
-Game
+# AGC: The Open World
+
+A browser-playable, third-person campus-road exploration prototype built with Three.js, TypeScript, Vite, and Rapier. The scene is assembled from 3D geometry and procedural materials; it is not a moving character over a static image.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local Vite URL. Click in the game view to capture the mouse. Use **WASD** to move, **mouse** to orbit, **Shift** to sprint, **Space** to jump, and **Escape** to pause. On touch devices, use the on-screen joystick and jump/sprint buttons. Settings include Low, Medium, High, and Ultra rendering presets.
+
+## Reference inventory and limits
+
+The supplied front-building photograph is the only accessible visual reference in this workspace. The Google Street View video mentioned in the request was not attached or otherwise available, so frame-by-frame video analysis and verification of the full roadside sequence have not been possible.
+
+Photo-derived features represented in the current scene:
+
+- Large, dark-brown circular AGC sign, copper-brown rim, recreated AGC mark and white lettering.
+- Long horizontal brown sign beams, beige facade, striped brown facade piers and dark lower cladding.
+- Silver vertical-bar railing, planted garden, palm trees, and paved roadside shoulder.
+- A road in front of the building, built as navigable 3D geometry with markings, shoulder, and divider.
+
+The sign lettering/logo and facade details are procedural recreations, not extracted source artwork. Road widths, building dimensions, unseen side/rear faces, surroundings, and the playable area's exact geography are provisional. No HDFC Bank facade or other unverified building has been invented. The current scene does not claim an exact architectural reconstruction.
+
+## Scene layout
+
+Coordinates are approximate, in metres, with the center of the pictured facade at `(0, 0, 0)`. The facade and sign face the positive-Z direction; the roadside exploration area is in front of them. The road runs along the X axis, the landscape/fence sits between facade and road, and invisible colliders contain the player. Geometry behind the visible facade is deliberately simple and provisional pending more references.
+
+## Project structure
+
+- `src/game/Game.ts` — renderer, loop, camera, physics and graphics presets.
+- `src/game/environment.ts` — modular facade, road, railings, vegetation and collision layout.
+- `src/game/PlayerController.ts` — procedural student character, movement, jumping and animation.
+- `src/game/InputManager.ts` — keyboard, pointer, joystick, sprint and jump input.
+- `src/game/UI.ts` — HUD, minimap, pause/settings and mobile controls.
+- `src/styles.css` — responsive gameplay interface.
+
+## Notes
+
+All current environment assets are procedural. There are no supplied GLB models, reference textures, or captured video frames. Replace the provisional layout and procedural sign art with verified survey measurements and approved photo-derived assets when those references are available.
