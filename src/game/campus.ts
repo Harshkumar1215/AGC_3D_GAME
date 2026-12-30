@@ -29,8 +29,11 @@ export const tileSize = 0.5;
 export const stairEdge = -1.95 - 0.24 - 9*0.36 - 0.37/2;
 export const tileEdge = stairEdge - 3*tileSize;
 export const kerbEdge = tileEdge - 0.18;
+export const lawPath: Rect = [(kerbEdge-5)/2,(15+lawEnd)/2,-5-kerbEdge,lawEnd-15];
+const thirdEnd = thirdDepth + thirdLength/2;
+export const servicePath: Rect = [(kerbEdge+frontage)/2,(powerStart+thirdEnd)/2,frontage-kerbEdge,thirdEnd-powerStart];
 export const paths: Rect[] = [
-  [9,12,4,6],[3,15,16,3],[(kerbEdge-5)/2,99,-5-kerbEdge,168],[20,147,3,70],
+  [9,12,4,6],[3,15,16,3],lawPath,servicePath,[20,147,3,70],
   [8,147,20,3],[126,261,54,4],[145,285,4,49],[126,310,54,4],
   [65,266,68,4],[65,303,68,4],[33,285,4,38],[117,181,4,12],
   [18,252,22,4],[-18,182,10,3]
@@ -79,7 +82,7 @@ export function mapSvg() {
   ${rect([0,10,gateSpan,1],'#f4be78')}
   ${rect(lawWall,'#f4be78')}
   ${rect(parking,'#777777')}
-  ${paths.map(r=>rect(r,'#ebcf99')).join('')}
+  ${paths.map(r=>rect(r,r===lawPath || r===servicePath ? '#96a5ae' : '#ebcf99')).join('')}
   ${pentagons.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="9" fill="#987450"/>').join('')}
   ${roads.map(r=>rect(r,'#a69f89')).join('')}
   ${trees.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="2" fill="#254b39"/>').join('')}

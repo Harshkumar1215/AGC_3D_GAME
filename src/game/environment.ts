@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { tileSize, tileEdge, kerbEdge, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
+import { tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -506,25 +506,28 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const roadEdge=roads[0][0]+roads[0][2]/2;
   block((roadEdge+kerbEdge)/2,0.006,-99,kerbEdge-roadEdge,0.022,168,'#b3a794');
   const pavementTop = 0.017 + 0.15; // Road surface plus a 15 cm kerb.
-  for (const [i,[x,d,w,h]] of paths.entries()) {
-    if (i!==2) {
+  for (const [i,path] of paths.entries()) {
+    const [x,d,w,h]=path;
+    if (path!==lawPath && path!==servicePath) {
       block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
       continue;
     }
     // Raised entrance sidewalk with matching ramp surfaces and physics.
     const top=pavementTop, run=1.5, half=w/2;
-    const span=h-2*run;
-    block(x,top/2,-d,w,top,span,'#cfb48c');
+    const rampLength=path===lawPath ? run : 0;
+    const span=h-rampLength;
+    const centerZ=-d-rampLength/2;
+    block(x,top/2,centerZ,w,top,span,'#999384');
     // Bevel the collision edges so the player capsule can walk across the kerb.
     const edges=[];
     for (const end of [-span/2,span/2]) for (const side of [-1,1])
-      edges.push(side*half,0,end,side*(half-0.34),top,end);
-    world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(edges))!.setTranslation(x,0,-d));
-    for(const side of [-1,1]) {
-      const baseZ=-d+side*h/2;
+      edges.push(side*half,0,end,side*(half-0.34),top,end-Math.sign(end)*0.34);
+    world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(edges))!.setTranslation(x,0,centerZ));
+    if (rampLength) {
+      const baseZ=-d+h/2;
       const points=new Float32Array([
-        -half,0,0, half,0,0, -half,0,-side*run, half,0,-side*run,
-        -half,top,-side*run, half,top,-side*run
+        -half,0,0, half,0,0, -half,0,-run, half,0,-run,
+        -half,top,-run, half,top,-run
       ]);
       const geo=new THREE.BufferGeometry();
       geo.setAttribute('position',new THREE.BufferAttribute(points,3));
@@ -542,7 +545,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   // Square concrete paving and blue-grey tiles along the first building.
   for(let d=16;d<junction-4;d+=4)
     block(-12,0.018,-d,5.86,0.003,0.026,'#807665');
-  block(-3.45,pavementTop/2,-41.025,3.1,pavementTop,45.95,'#999384',true);
+  const lawEnd=lawPath[1]+lawPath[3]/2;
+  const lawLength=buildings[0][4];
+  block(-3.45,pavementTop/2,-lawEnd+lawLength/2,3.1,pavementTop,lawLength,'#999384',true);
   const paving=document.createElement('canvas');
   paving.width=paving.height=256;
   const brush=paving.getContext('2d')!;
@@ -553,18 +558,22 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     brush.fillStyle=palette[(i+(j%2)*2+Math.floor(j/2))%4];
     brush.fillRect(i*64,j*64,63,63);
   }
-  const tileMap=new THREE.CanvasTexture(paving);
-  tileMap.colorSpace=THREE.SRGBColorSpace;
-  tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;
-  const tileWidth=-3-tileEdge;
-  tileMap.repeat.set(tileWidth/(4*tileSize),21.5);
-  tileMap.anisotropy=8;
-  const tiles=new THREE.Mesh(new THREE.PlaneGeometry(tileWidth,43),new THREE.MeshStandardMaterial({map:tileMap}));
-  tiles.rotation.x=-Math.PI/2;
-  tiles.position.set(tileEdge+tileWidth/2,pavementTop+0.003,-42.5);
-  tiles.receiveShadow=true;
-  scene.add(tiles);
-  block((kerbEdge+tileEdge)/2,pavementTop/2,-42.5,0.18,pavementTop+0.014,43,'#8a8179');
+  function tiledWalk(center:number,length:number,innerEdge:number) {
+    const tileWidth=innerEdge-tileEdge;
+    const tileMap=new THREE.CanvasTexture(paving);
+    tileMap.colorSpace=THREE.SRGBColorSpace;
+    tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;
+    tileMap.repeat.set(tileWidth/(4*tileSize),length/(4*tileSize));
+    tileMap.anisotropy=8;
+    const tiles=new THREE.Mesh(new THREE.PlaneGeometry(tileWidth,length),new THREE.MeshStandardMaterial({map:tileMap}));
+    tiles.rotation.x=-Math.PI/2;
+    tiles.position.set(tileEdge+tileWidth/2,pavementTop+0.003,-center);
+    tiles.receiveShadow=true;
+    scene.add(tiles);
+    block((kerbEdge+tileEdge)/2,pavementTop/2,-center,0.18,pavementTop+0.014,length,'#8a8179');
+  }
+  tiledWalk((21+lawEnd)/2,lawEnd-21,-3);
+  tiledWalk(servicePath[1],servicePath[3],servicePath[0]+servicePath[2]/2);
   for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
   for(let d=22;d<63;d+=3) block(-15.3,0.55,-d,0.055,1.1,0.055,'#355340');
   for(const y of [0.52,1.04]) block(-15.3,y,-42,0.07,0.07,40,'#355340');
