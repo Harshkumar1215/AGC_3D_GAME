@@ -453,14 +453,21 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     block(x,-0.03,-d,w,0.08,h,'#638647');
   for (const [i,[x,d,w,h]] of roads.entries())
     block(x,0.006+i*0.0005,-d,w,0.022,h,i===0?'#b3a794':'#777675');
+  const pavementTop = 0.017 + 0.15; // Road surface plus a 15 cm kerb.
   for (const [i,[x,d,w,h]] of paths.entries()) {
     if (i!==2) {
       block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
       continue;
     }
     // Raised entrance sidewalk with matching ramp surfaces and physics.
-    const top=1.017, run=6, half=w/2;
-    block(x,top/2,-d,w,top,h-2*run,'#cfb48c',true);
+    const top=pavementTop, run=1.5, half=w/2;
+    const span=h-2*run;
+    block(x,top/2,-d,w,top,span,'#cfb48c');
+    // Bevel the collision edges so the player capsule can walk across the kerb.
+    const edges=[];
+    for (const end of [-span/2,span/2]) for (const side of [-1,1])
+      edges.push(side*half,0,end,side*(half-0.34),top,end);
+    world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(edges))!.setTranslation(x,0,-d));
     for(const side of [-1,1]) {
       const baseZ=-d+side*h/2;
       const points=new Float32Array([
@@ -483,7 +490,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   // Square concrete paving and blue-grey tiles along the first building.
   for(let d=16;d<junction-4;d+=4)
     block(-12,0.018,-d,5.86,0.003,0.026,'#807665');
-  block(-3.45,0.5085,-41.025,3.1,1.017,45.95,'#999384',true);
+  block(-3.45,pavementTop/2,-41.025,3.1,pavementTop,45.95,'#999384',true);
   const paving=document.createElement('canvas');
   paving.width=paving.height=256;
   const brush=paving.getContext('2d')!;
@@ -501,10 +508,10 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   tileMap.anisotropy=8;
   const tiles=new THREE.Mesh(new THREE.PlaneGeometry(6,43),new THREE.MeshStandardMaterial({map:tileMap}));
   tiles.rotation.x=-Math.PI/2;
-  tiles.position.set(-6,1.02,-42.5);
+  tiles.position.set(-6,pavementTop+0.003,-42.5);
   tiles.receiveShadow=true;
   scene.add(tiles);
-  block(-8.95,0.52,-42.5,0.18,1.03,43,'#8a8179');
+  block(-8.95,pavementTop/2,-42.5,0.18,pavementTop+0.014,43,'#8a8179');
   for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
   for(let d=22;d<63;d+=3) block(-15.3,0.55,-d,0.055,1.1,0.055,'#355340');
   for(const y of [0.52,1.04]) block(-15.3,y,-42,0.07,0.07,40,'#355340');
@@ -572,11 +579,11 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
         }
         if(i===6 || i===10) {
           lawWindow(groundFace,3.33,z,2.92,2.3);
-          for(let step=0;step<5;step++)
-            block(groundFace-0.24-step*0.36,1.017+(5-step)*0.085,z,0.37,(5-step)*0.17,2.95,sill,true);
+          for(let step=0;step<10;step++)
+            block(groundFace-0.24-step*0.36,pavementTop+(10-step)*0.085,z,0.37,(10-step)*0.17,2.95,sill,true);
           block(groundFace-0.2,5,z,0.35,0.3,3.1,stone);
         } else {
-          lawWindow(groundFace,1.66,z,0.82,2.45);
+          lawWindow(groundFace,0.93,z,0.82,2.45);
           lawWindow(groundFace,3.86,z,1.72,2.45);
         }
       }
