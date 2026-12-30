@@ -88,7 +88,7 @@ export class Traffic {
       for (const offset of [0,9.8]) {
         const head = new THREE.Group();
         head.position.set(x,offset ? 5.48 : 3.76,z+dir*offset);
-        head.rotation.y = -dir*1.17;
+        head.rotation.y = -dir*0.76;
         scene.add(head);
         head.add(new THREE.Mesh(new RoundedBoxGeometry(0.78,2.05,0.46,2,0.1),steel));
         this.lamps.forEach((m,i)=>{
@@ -124,7 +124,7 @@ export class Traffic {
       for (let i=0;i<6;i++) {
         const model = models[(i+lane)%3];
         const index = model.count++;
-        const s = wrap(-13 + i*loop/6 - lane*8);
+        const s = wrap(-12 + i*loop/6 - lane*1.5);
         const y = model.height/2;
         const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(direction*s,y,z));
         world.createCollider(RAPIER.ColliderDesc.cuboid(model.length/2,y,0.94),body);
@@ -169,4 +169,5 @@ export class Traffic {
     }
   }
 }
+
 
