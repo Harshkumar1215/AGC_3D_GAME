@@ -1,6 +1,12 @@
 # AGC: The Open World
 
-A browser-playable, third-person campus-road exploration prototype built with Three.js, TypeScript, Vite, and Rapier. The scene is assembled from 3D geometry and procedural materials; it is not a moving character over a static image.
+[Play AGC in your browser](https://harshkumar1215.github.io/AGC_3D_GAME/) | [Share feedback](https://github.com/Harshkumar1215/AGC_3D_GAME/issues/new?title=Campus%20feedback)
+
+Press **M** for the campus map and **V** to switch views. Use **Pause > Share feedback on GitHub** to suggest a change. Include your device, browser and a screenshot if possible.
+
+## GitHub Pages
+
+The site runs from the root of `main`. After editing source files, run `npm run build` before publishing. Keep `index.html`, `play/` and `public/surfaces/` together. The build also produces a standalone `dist/` folder for static hosting.
 
 ## Run
 
