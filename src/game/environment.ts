@@ -739,7 +739,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for (let j=-h/2+1.2;j<h/2-0.6;j+=3.6)
       block(x,height/2,-d+j,w+0.45,height,1.25,trim);
     if (!name) continue;
-    if (x===8 || x===7 || name==='6 Canteen') {
+    if (serviceBlock || x===8 || x===7 || name==='6 Canteen') {
       block(x-w/2-0.3,1.5,-d,0.55,3,3,glass);
       block(x-w/2-1,3.2,-d,2.5,0.22,5,blueRoof);
     }
@@ -759,7 +759,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     const plaque=new THREE.Mesh(new THREE.PlaneGeometry(8,1),new THREE.MeshBasicMaterial({map}));
     if (serviceBlock) {
       plaque.rotation.y = -Math.PI/2;
-      block(x-w/2-2.18,3.4,-d,0.16,1.04,8.04,slate);
+      const signWidth = Math.min(8,h-1);
+      plaque.scale.x = signWidth/8;
+      block(x-w/2-2.18,3.4,-d,0.16,1.04,signWidth+0.04,slate);
       plaque.position.set(x-w/2-2.27,3.4,-d);
     } else plaque.position.set(x,3.95,front+1);
     scene.add(plaque);

@@ -5,14 +5,15 @@ export const pierX = gateSpan/2 - 2.68/2;
 const lawLength = 45;
 export const junction = start + 175;
 const lawEnd = start + 6 + lawLength;
-const powerStart = 66;
-const powerLength = 20;
+const thirdDepth = 117;
 const thirdLength = 12;
-const sharedWall = powerStart + powerLength;
-const upper = sharedWall + thirdLength + 1;
-export const lawWall: Rect = [0.5,(lawEnd+powerStart)/2,0.36,powerStart-lawEnd];
+const powerWidth = 7;
+const powerLength = 8;
+const powerStart = thirdDepth - thirdLength/2 - powerLength;
+const frontage = 0.5;
+export const lawWall: Rect = [frontage,(lawEnd+powerStart)/2,0.36,powerStart-lawEnd];
 export const outline = [
-  [-17,start],[15,start],[15,sharedWall-1],[16.5,sharedWall-1],[16.5,upper],[1,upper],[1,110],[23,110],
+  [-17,start],[15,start],[15,110],[23,110],
   [23,161],[49,161],[49,176],[93,176],[93,145],[139,145],
   [139,131],[155,131],[155,186],[194,186],[194,190],[186,190],[186,313],[88,313],
   [88,start+344],[34,start+344],[34,258],[-17,258],[-17,198],
@@ -43,8 +44,8 @@ export const lawns: [string,...Rect][] = [
 export const fountain = [148,junction+13];
 const [fx,fd] = fountain;
 export const buildings: [string,...Rect,number][] = [
-  ['1 Law',7,start+6+lawLength/2,13,lawLength,4],['2 Powerhouse',7,powerStart+powerLength/2,13,powerLength,1],
-  ['3 Building',8,sharedWall+thirdLength/2,15,thirdLength,3],['6 Canteen',35,171,21,10,1],
+  ['1 Law',7,start+6+lawLength/2,13,lawLength,4],['2 Powerhouse',frontage+powerWidth/2,powerStart+powerLength/2,powerWidth,powerLength,1],
+  ['3 Building',8,thirdDepth,15,thirdLength,3],['6 Canteen',35,171,21,10,1],
   ['Building',-25,160,13,17,3],['West hall',118,162,35,25,3],
   ['Staff residency',-11,229,10,50,3],['',7,229,10,50,3],
   ['',-2,209,9,10,3],['',-2,249,9,10,3],['',28,226,9,39,3],
