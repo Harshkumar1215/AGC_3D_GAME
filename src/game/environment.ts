@@ -216,7 +216,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const pavement = box(scene, world, [70, 0.36, 5], [0, 0.02, 3.4], '#9b9587');
   pavement.receiveShadow = true;
   box(scene, world, [70, 0.3, 4], [0, 0.02, 54], '#9b9587');
-  box(scene, world, [70, 0.26, 0.65], [0, -0.04, 0.35], '#716e64', true);
+  for (const side of [-1, 1]) {
+    box(scene, world, [29.7, 0.26, 0.65], [side * 20.15, -0.04, 0.35], '#716e64', true);
+  }
   box(scene, world, [56, 18, 3.5], [0, 9, -11.2], '#d0c8b3', true);
 
   const darkCladding = material('#51433b', 0.7);

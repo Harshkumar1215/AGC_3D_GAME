@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open the local Vite URL. Click in the game view to capture the mouse. Use **WASD** to move, **mouse** to orbit, **Shift** to sprint, **Space** to jump, and **Escape** to pause. On touch devices, use the on-screen joystick and jump/sprint buttons. Settings include Low, Medium, High, and Ultra rendering presets.
+Open the local Vite URL. Click in the game view to capture the mouse. Use **WASD** to move, **mouse** to orbit, **Shift** to sprint, **Space** to jump, and **Escape** to pause. On touch devices, use the on-screen joystick, camera, jump, sprint, and pause/settings controls. The initial objective is **Reach AGC Main Entrance**; its distance updates from the player's physics position. Settings include Low, Medium, High, and Ultra rendering presets.
 
 ## Reference inventory and limits
 

@@ -81,6 +81,7 @@ export class GameUI {
       this.callbacks.onSensitivityChange(value);
     });
     document.querySelector('#camera-button')?.addEventListener('click', () => this.callbacks.onCameraReset());
+    document.querySelector('#mobile-camera-button')?.addEventListener('click', () => this.callbacks.onCameraReset());
     document.querySelector('#fullscreen-button')?.addEventListener('click', () => {
       if (document.fullscreenElement) void document.exitFullscreen();
       else void document.documentElement.requestFullscreen();

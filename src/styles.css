@@ -34,6 +34,7 @@ button { color: inherit; cursor: pointer; }
 #destination-distance { color: #d0cfc4; font: 10px 'DM Mono', monospace; }
 .top-actions { display: flex; gap: 8px; }
 .icon-button { width: 42px; height: 42px; background: var(--glass); border: 1px solid var(--line); border-radius: 10px; font-size: 18px; backdrop-filter: blur(12px); transition: background .2s, transform .2s; }
+.mobile-camera-control { display: none; }
 .icon-button:hover, .action-button:hover { background: rgba(194, 154, 109, .35); transform: translateY(-2px); }
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .map-frame { position: absolute; left: 28px; bottom: 30px; width: 164px; height: 184px; border-radius: 50%; }
@@ -97,4 +98,5 @@ button { color: inherit; cursor: pointer; }
 @media (pointer: coarse) {
   .hint-card, .bottom-actions { display: none; }
   .joystick, .mobile-actions { display: flex; }
+  .mobile-camera-control { display: block; }
 }
