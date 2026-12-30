@@ -119,12 +119,11 @@ export class GameUI {
     c.fillRect(0, py(29), w * 0.42, 2);
     c.fillRect(w * 0.58, py(29), w * 0.42, 2);
     c.fillStyle = '#53714f';
-    c.fillRect(px(-28), py(0), px(28) - px(-28), 4);
+    c.fillRect(px(-11), py(0), px(11) - px(-11), 4);
     c.fillStyle = '#bb9c78';
-    c.fillRect(px(-24), py(-8), px(24) - px(-24), 6);
+    c.fillRect(px(-6), py(-8), px(6) - px(-6), 6);
     c.fillStyle = '#c9c4b5';
-    c.fillRect(px(-30), py(2), px(-5.3) - px(-30), 1.2);
-    c.fillRect(px(5.3), py(2), px(30) - px(5.3), 1.2);
+    c.fillRect(px(26), py(-8), px(44) - px(26), 8);
     c.fillStyle = '#e3d8b7';
     for (let x = 10; x < w; x += 23) c.fillRect(x, py(11), 9, 1);
     c.fillStyle = '#d1d1c5';

@@ -18,7 +18,7 @@ export class PlayerController {
   constructor(world: RAPIER.World, scene: THREE.Scene) {
     this.scene = scene;
     const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
-      .setTranslation(0, 1.05, 61)
+      .setTranslation(16, 1.05, 39)
       .setLinearDamping(1.7)
       .setAngularDamping(1)
       .lockRotations();

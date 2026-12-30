@@ -11,15 +11,15 @@ const CAMERA_FOV = 65;
 const CAMERA_DEFAULT_DISTANCE = 3.5;
 const CAMERA_MIN_DISTANCE = 2;
 const CAMERA_MAX_DISTANCE = 6;
-const CAMERA_TARGET_HEIGHT = 1.5;
-const CAMERA_DEFAULT_HEIGHT = 2.2;
+const CAMERA_TARGET_HEIGHT = 1.76;
+const CAMERA_DEFAULT_HEIGHT = 1.85;
 const PLAYER_MODEL_GROUND_OFFSET = 0.86;
 
 export class Game {
   private readonly root: HTMLElement;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
-  private readonly entranceDestination = new THREE.Vector3(0, 0.9, -8.4);
+  private readonly entranceDestination = new THREE.Vector3(13, 0.9, -8.4);
   private readonly raycaster = new THREE.Raycaster();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;
@@ -53,7 +53,7 @@ export class Game {
     this.renderer.domElement.setAttribute('aria-label', '3D game view. Click to capture mouse.');
     this.root.appendChild(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color('#a9b5b7');
+    this.scene.background = new THREE.Color('#90badc');
     this.scene.fog = new THREE.FogExp2('#a9b5b7', 0.0028);
     const ambient = new THREE.HemisphereLight('#e7efff', '#777568', 1.55);
     this.scene.add(ambient);
