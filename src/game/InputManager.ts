@@ -2,7 +2,7 @@ export class InputManager {
   private readonly keys = new Set<string>();
   private joystickX = 0;
   private joystickY = 0;
-  private touchSprint = false;
+  private sprintEnabled = false;
   private jumpQueued = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
@@ -12,7 +12,15 @@ export class InputManager {
   sensitivity = 1;
 
   constructor(canvas: HTMLCanvasElement) {
+    const sprint = document.querySelector<HTMLElement>('#mobile-sprint');
+    const toggleSprint = () => {
+      this.sprintEnabled = !this.sprintEnabled;
+      sprint?.classList.toggle('active', this.sprintEnabled);
+      sprint?.setAttribute('aria-pressed', String(this.sprintEnabled));
+    };
+    sprint?.addEventListener('click', toggleSprint);
     window.addEventListener('keydown', (event) => {
+      if (!event.repeat && (event.code === 'ShiftLeft' || event.code === 'ShiftRight')) toggleSprint();
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
       this.keys.add(event.code);
     });
@@ -62,19 +70,6 @@ export class InputManager {
       event.preventDefault();
       this.jumpQueued = true;
     });
-    const sprint = document.querySelector<HTMLElement>('#mobile-sprint');
-    sprint?.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      this.touchSprint = true;
-      sprint.classList.add('active');
-    });
-    const stopSprint = () => {
-      this.touchSprint = false;
-      sprint?.classList.remove('active');
-    };
-    sprint?.addEventListener('pointerup', stopSprint);
-    sprint?.addEventListener('pointercancel', stopSprint);
-    sprint?.addEventListener('pointerleave', stopSprint);
   }
 
   readCamera(yaw: number): number {
@@ -98,7 +93,7 @@ export class InputManager {
     if (length > 1) { x /= length; y /= length; }
     const jump = this.jumpQueued || this.keys.has('Space');
     this.jumpQueued = false;
-    return { x, y, sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSprint, jump };
+    return { x, y, sprint: this.sprintEnabled, jump };
   }
 
   isPausePressed(): boolean {
