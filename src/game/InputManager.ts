@@ -2,7 +2,7 @@ export class InputManager {
   private readonly keys = new Set<string>();
   private joystickX = 0;
   private joystickY = 0;
-  private sprintEnabled = false;
+  private autoRun = false;
   private jumpQueued = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
@@ -14,10 +14,10 @@ export class InputManager {
   constructor(canvas: HTMLCanvasElement) {
     const sprint = document.querySelector<HTMLElement>('#mobile-sprint');
     const toggleSprint = () => {
-      this.sprintEnabled = !this.sprintEnabled;
-      if (sprint) sprint.textContent = this.sprintEnabled ? 'RUN ON' : 'RUN';
-      sprint?.classList.toggle('active', this.sprintEnabled);
-      sprint?.setAttribute('aria-pressed', String(this.sprintEnabled));
+      this.autoRun = !this.autoRun;
+      if (sprint) sprint.textContent = this.autoRun ? 'STOP' : 'RUN';
+      sprint?.classList.toggle('active', this.autoRun);
+      sprint?.setAttribute('aria-pressed', String(this.autoRun));
     };
     // A second finger may not generate a click while the joystick is held.
     sprint?.addEventListener('pointerdown', event => {
@@ -98,11 +98,13 @@ export class InputManager {
     let y = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
     x += this.joystickX;
     y += this.joystickY;
+    // Manual steering overrides forward motion until the stick or keys are released.
+    if (this.autoRun && x === 0 && y === 0) y = 1;
     const length = Math.hypot(x, y);
     if (length > 1) { x /= length; y /= length; }
     const jump = this.jumpQueued || this.keys.has('Space');
     this.jumpQueued = false;
-    return { x, y, sprint: this.sprintEnabled, jump };
+    return { x, y, sprint: this.autoRun, jump };
   }
 
   isPausePressed(): boolean {
