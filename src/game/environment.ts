@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
+import { tileSize, tileEdge, kerbEdge, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -453,6 +453,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     block(x,-0.03,-d,w,0.08,h,'#638647');
   for (const [i,[x,d,w,h]] of roads.entries())
     block(x,0.006+i*0.0005,-d,w,0.022,h,i===0?'#b3a794':'#777675');
+  const roadEdge=roads[0][0]+roads[0][2]/2;
+  block((roadEdge+kerbEdge)/2,0.006,-99,kerbEdge-roadEdge,0.022,168,'#b3a794');
   const pavementTop = 0.017 + 0.15; // Road surface plus a 15 cm kerb.
   for (const [i,[x,d,w,h]] of paths.entries()) {
     if (i!==2) {
@@ -504,14 +506,15 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const tileMap=new THREE.CanvasTexture(paving);
   tileMap.colorSpace=THREE.SRGBColorSpace;
   tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;
-  tileMap.repeat.set(3,21.5);
+  const tileWidth=-3-tileEdge;
+  tileMap.repeat.set(tileWidth/(4*tileSize),21.5);
   tileMap.anisotropy=8;
-  const tiles=new THREE.Mesh(new THREE.PlaneGeometry(6,43),new THREE.MeshStandardMaterial({map:tileMap}));
+  const tiles=new THREE.Mesh(new THREE.PlaneGeometry(tileWidth,43),new THREE.MeshStandardMaterial({map:tileMap}));
   tiles.rotation.x=-Math.PI/2;
-  tiles.position.set(-6,pavementTop+0.003,-42.5);
+  tiles.position.set(tileEdge+tileWidth/2,pavementTop+0.003,-42.5);
   tiles.receiveShadow=true;
   scene.add(tiles);
-  block(-8.95,pavementTop/2,-42.5,0.18,pavementTop+0.014,43,'#8a8179');
+  block((kerbEdge+tileEdge)/2,pavementTop/2,-42.5,0.18,pavementTop+0.014,43,'#8a8179');
   for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
   for(let d=22;d<63;d+=3) block(-15.3,0.55,-d,0.055,1.1,0.055,'#355340');
   for(const y of [0.52,1.04]) block(-15.3,y,-42,0.07,0.07,40,'#355340');

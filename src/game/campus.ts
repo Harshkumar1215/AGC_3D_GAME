@@ -17,8 +17,13 @@ export const roads: Rect[] = [
   [-12,start+87.5,5.87,175],[68,junction,160,7],
   [148,junction-25,6,50],[99,junction+56,6,112],[18,junction+30,6,60]
 ];
+// Three half-metre tiles between the lowest Law College tread and the kerb.
+export const tileSize = 0.5;
+export const stairEdge = -1.95 - 0.24 - 9*0.36 - 0.37/2;
+export const tileEdge = stairEdge - 3*tileSize;
+export const kerbEdge = tileEdge - 0.18;
 export const paths: Rect[] = [
-  [9,12,4,6],[3,15,16,3],[-7,99,4,168],[20,147,3,70],
+  [9,12,4,6],[3,15,16,3],[(kerbEdge-5)/2,99,-5-kerbEdge,168],[20,147,3,70],
   [8,147,20,3],[126,261,54,4],[145,285,4,49],[126,310,54,4],
   [65,266,68,4],[65,303,68,4],[33,285,4,38],[117,181,4,12],
   [18,252,22,4],[-18,182,10,3]
