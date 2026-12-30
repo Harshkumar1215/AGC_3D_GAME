@@ -1,6 +1,6 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { treeFactory, noiseField } from './Nature';
+import { treeFactory, noiseField } from './Nature.ts';
 import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
@@ -430,7 +430,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   for (const x of [-92,92]) block(x,3,31,2,6,84,slate,true);
   block(0,3,72,188,6,2,slate,true);
-  // Open the two entrance lanes onto the mapped grounds.
+  // Return each boundary wall into the back of its gate pillar.
+  for (const [wallX,depth] of outline.slice(0,2)) {
+    const pillarX = Math.sign(wallX)*18;
+    const join = 11.4;
+    block(wallX,1.45,-(depth+join)/2,0.45,2.9,depth-join+0.45,'#ab9278',true);
+    block((wallX+pillarX)/2,1.45,-join,Math.abs(pillarX-wallX)+0.45,2.9,0.45,'#ab9278',true);
+  }
   for (let i=1; i<outline.length; i++) {
     const [a,b] = outline[i];
     const [x,d] = outline[(i+1)%outline.length];
