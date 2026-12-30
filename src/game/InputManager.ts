@@ -1,6 +1,5 @@
 export class InputManager {
   private readonly keys = new Set<string>();
-  private readonly canvas: HTMLCanvasElement;
   private joystickX = 0;
   private joystickY = 0;
   private touchSprint = false;
@@ -11,7 +10,6 @@ export class InputManager {
   sensitivity = 1;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
     window.addEventListener('keydown', (event) => {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
       this.keys.add(event.code);

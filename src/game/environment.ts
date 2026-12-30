@@ -89,7 +89,7 @@ function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: numbe
   const leafMaterial = material('#294b36', 0.9);
   const leafTipMaterial = material('#476846', 0.9);
   const leafletGeometry = new THREE.ConeGeometry(0.09, 1, 4);
-  const leaflets = new THREE.InstancedMesh(leafletGeometry, leafMaterial, 9 * 12 * 2);
+  const leafletInstances = new THREE.InstancedMesh(leafletGeometry, leafMaterial, 9 * 12 * 2);
   const leafDummy = new THREE.Object3D();
   let leafletIndex = 0;
   for (let i = 0; i < 9; i++) {
@@ -104,9 +104,9 @@ function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: numbe
     frond.position.set(x, height * 0.9, z);
     frond.castShadow = true;
     scene.add(frond);
-    const leaflets = 12;
-    for (let j = 1; j <= leaflets; j++) {
-      const t = j / (leaflets + 1);
+    const leafletCount = 12;
+    for (let j = 1; j <= leafletCount; j++) {
+      const t = j / (leafletCount + 1);
       const point = curve.getPoint(t);
       const leafletLength = Math.sin(t * Math.PI) * 0.9 + 0.1;
       for (const side of [-1, 1]) {
@@ -114,16 +114,16 @@ function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: numbe
         leafDummy.rotation.set(Math.sin(angle + side * 0.9) * 0.8, 0, Math.cos(angle + side * 0.9) * 0.8);
         leafDummy.scale.set(1, leafletLength, 1);
         leafDummy.updateMatrix();
-        leaflets.setMatrixAt(leafletIndex, leafDummy.matrix);
-        leaflets.setColorAt(leafletIndex, j % 2 ? new THREE.Color('#294b36') : new THREE.Color('#476846'));
+        leafletInstances.setMatrixAt(leafletIndex, leafDummy.matrix);
+        leafletInstances.setColorAt(leafletIndex, j % 2 ? new THREE.Color('#294b36') : new THREE.Color('#476846'));
         leafletIndex++;
       }
     }
   }
-  leaflets.count = leafletIndex;
-  leaflets.castShadow = true;
-  leaflets.receiveShadow = true;
-  scene.add(leaflets);
+  leafletInstances.count = leafletIndex;
+  leafletInstances.castShadow = true;
+  leafletInstances.receiveShadow = true;
+  scene.add(leafletInstances);
 }
 
 function createRailing(scene: THREE.Scene, world: RAPIER.World, x1: number, x2: number, z: number): void {
