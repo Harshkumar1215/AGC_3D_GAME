@@ -449,9 +449,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       block(x,y+2.1,-d,w+0.15,1.65,h+0.15,glass);
       block(x,y+3.38,-d,w+0.8,0.24,h+0.8,trim);
     }
-    for (let j=-w/2;j<=w/2;j+=3.6)
+    for (let j=-w/2+1.2;j<w/2-0.6;j+=3.6)
       block(x+j,height/2,-d,1.25,height,h+0.45,trim);
-    for (let j=-h/2;j<=h/2;j+=3.6)
+    for (let j=-h/2+1.2;j<h/2-0.6;j+=3.6)
       block(x,height/2,-d+j,w+0.45,height,1.25,trim);
     if (!name) continue;
     const front = name==='Engineering' ? -235 : -d+h/2;
