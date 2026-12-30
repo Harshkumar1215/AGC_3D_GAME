@@ -26,7 +26,7 @@ The sign lettering/logo and facade details are procedural recreations, not extra
 
 ## Scene layout
 
-Coordinates are approximate, in metres, with the center of the pictured facade at `(0, 0, 0)`. The facade and sign face the positive-Z direction; the roadside exploration area is in front of them. The road runs along the X axis, with carriageways on both sides of the raised median at `z=29`. The player starts on the far-side shoulder at `(0, 0, 61)`, faces the entrance at `(0, 0.9, -7)`, and crosses through the median opening centered on `x=0`. The live objective distance is calculated from the Rapier player position to that entrance destination. Highway dimensions and alignment remain provisional until the referenced video is available.
+Coordinates are approximate, in metres, with the center of the pictured facade at `(0, 0, 0)`. The facade and sign face the positive-Z direction; the roadside exploration area is in front of them. The road runs along the X axis, with carriageways on both sides of the raised median at `z=29`. The player starts on the far-side shoulder at `(0, 0, 61)`, faces the entrance at `(0, 0.9, -8.4)`, and crosses through the median opening centered on `x=0`. The live objective distance is calculated from the Rapier player position to that entrance destination. Highway dimensions and alignment remain provisional until the referenced video is available.
 
 ## Project structure
 

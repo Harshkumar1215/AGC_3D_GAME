@@ -11,7 +11,7 @@ export class Game {
   private readonly root: HTMLElement;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(72, 1, 0.1, 400);
-  private readonly entranceDestination = new THREE.Vector3(0, 0.9, -7);
+  private readonly entranceDestination = new THREE.Vector3(0, 0.9, -8.4);
   private readonly raycaster = new THREE.Raycaster();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;
