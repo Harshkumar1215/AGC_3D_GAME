@@ -1,4 +1,4 @@
-import { buildings, roads, lawns, outline, trees, west } from './campus.ts';
+import { buildings, roads, lawns, outline, trees, fountain } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -411,33 +411,50 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const x of [-92,92]) block(x,3,31,2,6,84,slate,true);
   block(0,3,72,188,6,2,slate,true);
   // Open the two entrance lanes onto the mapped grounds.
-  block((90+west)/2,1.5,-10,west-90,3,1,concrete,true);
   for (let i=1; i<outline.length; i++) {
     const [a,b] = outline[i];
     const [x,d] = outline[(i+1)%outline.length];
     block((x+a)/2,1.45,-(d+b)/2,Math.abs(x-a)+0.45,2.9,Math.abs(d-b)+0.45,'#ab9278',true);
   }
-  block(75,-0.12,-202,290,0.22,384,'#73804b');
+  block(75,-0.16,-202,310,0.22,384,'#7c854a');
+  const turf = new THREE.Shape(outline.map(([x,d])=>new THREE.Vector2(x,d)));
+  const campus = new THREE.Mesh(new THREE.ShapeGeometry(turf),material('#596f40'));
+  campus.rotation.x=-Math.PI/2;
+  campus.position.y=0.002;
+  campus.receiveShadow=true;
+  scene.add(campus);
   for (const [,x,d,w,h] of lawns)
     block(x,-0.03,-d,w,0.08,h,'#638647');
   for (const [i,[x,d,w,h]] of roads.entries())
     block(x,0.006+i*0.0005,-d,w,0.022,h,i<9?'#777675':'#baab94');
-  const trim = material('#e6d8b7');
-  const blueRoof = material('#416b91',0.54,0.18);
+  const trim = material('#edece4');
+  const blueRoof = material('#3c7ec2',0.48,0.16);
   for (const [name,x,d,w,h,floors] of buildings.slice(1)) {
     const height = floors*3.8;
-    block(x,height/2,-d,w,height,h,concrete,true);
-    block(x,height+0.2,-d,w+1.2,0.4,h+1.2,blueRoof);
+    const flat = x<35 && d>110 || d>=340 || d===294;
+    const roof = flat ? concrete : blueRoof;
+    block(x,height/2,-d,w,height,h,trim,true);
+    block(x,height+0.2,-d,w+0.8,0.4,h+0.8,roof);
+    if (!flat) {
+      const pitch = Math.min(0.18,3/w);
+      for (const sign of [-1,1])
+        block(x+sign*w/4,height+0.42+w*pitch/4,-d,w*0.52,0.24,h+0.85,roof,false,-sign*pitch);
+    }
+    if (d>=340 || name==='Academic wing') {
+      for (let offset=-h/2+2;offset<h/2-1;offset+=3.2)
+        block(x,height+(flat?0.51:2.15),-d+offset,w*0.78,0.15,2.6,'#293955');
+    }
     for (let level=0;level<floors;level++) {
       const y = level*3.8;
-      block(x,y+2.1,-d,w+0.15,1.85,h+0.15,glass);
+      block(x,y+2.1,-d,w+0.15,1.65,h+0.15,glass);
       block(x,y+3.38,-d,w+0.8,0.24,h+0.8,trim);
     }
     for (let j=-w/2;j<=w/2;j+=3.6)
-      block(x+j,height/2,-d,0.43,height,h+0.45,stone);
+      block(x+j,height/2,-d,1.25,height,h+0.45,trim);
     for (let j=-h/2;j<=h/2;j+=3.6)
-      block(x,height/2,-d+j,w+0.45,height,0.43,stone);
-    const front = -d+h/2;
+      block(x,height/2,-d+j,w+0.45,height,1.25,trim);
+    if (!name) continue;
+    const front = -d+h/2 - (name==='Engineering' ? -5.8 : 0);
     block(x,1.55,front+0.18,4,3.1,0.46,glass);
     block(x,3.3,front+1,8,0.3,2.5,blueRoof);
     const canvas = document.createElement('canvas');
@@ -464,11 +481,49 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       instances.add(crown,leaves,branch,new THREE.Color().setHSL(0.22+random()*0.08,0.45,0.07+random()*0.09));
     }
   }
-  for (const x of [56,108]) block(x,0.02,-258,0.12,0.025,59,'#efe9cd');
-  for (const d of [229,258,287]) block(82,0.02,-d,52,0.025,0.12,'#efe9cd');
-  for (const d of [230,286]) {
-    for (const x of [78.5,85.5]) block(x,1.2,-d,0.12,2.4,0.12,trim,true);
-    block(82,2.42,-d,7.12,0.12,0.12,trim);
+  // Engineering rotunda and circular arrival drive.
+  const [fx,fd] = fountain;
+  const radial = (geometry:THREE.BufferGeometry, finish:THREE.Material, y:number, depth=fd) => {
+    const mesh = new THREE.Mesh(geometry,finish);
+    mesh.position.set(fx,y,-depth);
+    mesh.castShadow = y>0.2;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+  radial(new THREE.RingGeometry(9,16,80),material('#afaa9b'),0.058).rotation.x=-Math.PI/2;
+  radial(new THREE.CylinderGeometry(5,5.3,0.6,64),trim,0.3);
+  radial(new THREE.CylinderGeometry(4.65,4.65,0.06,64),material('#388d9e',0.12),0.62);
+  radial(new THREE.CylinderGeometry(0.22,0.48,2.6,16),trim,1.7);
+  radial(new THREE.CylinderGeometry(1.35,0.4,0.5,32),trim,2.6);
+  world.createCollider(RAPIER.ColliderDesc.cylinder(0.4,5.2).setTranslation(fx,0.4,-fd));
+  const white = material('#f1efe7');
+  const cobalt = material('#2053a1',0.37,0.19);
+  const plaza = 241;
+  radial(new THREE.CylinderGeometry(6,6,12.4,48),glass,6.2,plaza);
+  world.createCollider(RAPIER.ColliderDesc.cylinder(6.2,6).setTranslation(fx,6.2,-plaza));
+  for (const y of [0.2,4,7.9,11.8,12.45])
+    radial(new THREE.CylinderGeometry(6.35,6.35,0.32,48),white,y,plaza);
+  for (let i=-5;i<=5;i++) {
+    const angle=i*Math.PI/10;
+    if (i!==0) block(fx+6*Math.sin(angle),6,-plaza+6*Math.cos(angle),0.36,12,0.36,white);
+  }
+  for (let i=0;i<24;i++) {
+    const dome = new THREE.SphereGeometry(6.2,5,16,i*Math.PI/12,Math.PI/12,0,Math.PI/2);
+    radial(dome,i%2 ? cobalt : white,12.55,plaza).scale.y=0.8;
+  }
+  radial(new THREE.SphereGeometry(0.36),cobalt,17.65,plaza);
+  for (let i=0;i<28;i++) {
+    const angle = i*Math.PI/14;
+    branch.position.set(fx+7.7*Math.sin(angle),0.54,-fd+7.7*Math.cos(angle));
+    branch.scale.set(0.86,0.76,0.86);
+    instances.add(crown,leaves,branch,new THREE.Color('#3f6c34'));
+  }
+  for (const x of [49,99]) block(x,0.02,-247,0.12,0.025,59,'#efe9cd');
+  for (const d of [218,247,276]) block(74,0.02,-d,50,0.025,0.12,'#efe9cd');
+  for (const d of [219,275]) {
+    for (const x of [70.5,77.5]) block(x,1.2,-d,0.12,2.4,0.12,trim,true);
+    block(74,2.42,-d,7.12,0.12,trim);
   }
   instances.flush(scene);
 }
