@@ -47,6 +47,7 @@ button { color: inherit; cursor: pointer; }
 .action-button { min-width: 78px; height: 58px; display: grid; place-content: center; gap: 3px; background: var(--glass); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(12px); transition: background .2s, transform .2s; }
 .action-button span { font-size: 20px; line-height: 20px; }
 .action-button small { font: 8px 'DM Mono', monospace; letter-spacing: .11em; color: #d4d0c3; }
+#crosshair { pointer-events: none; }
 .crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(255,255,255,.75); box-shadow: 0 0 5px rgba(0,0,0,.7); }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(10, 14, 12, .68); backdrop-filter: blur(7px); }
 .overlay.hidden { display: none; }
