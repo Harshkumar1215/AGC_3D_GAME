@@ -210,3 +210,115 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     box(scene, world, [85, 0.06, 0.12], [side * 47.5, 0.31, 29], medianTop);
   }
 
+  const block = (x:number, y:number, z:number, w:number, h:number, d:number,
+    finish:string | THREE.Material, solid = false) =>
+    box(scene, world, [w,h,d], [x,y,z], finish, solid);
+
+  const stone = material('#c6a882');
+  const slate = material('#383432');
+  const glass = material('#32484e', 0.25, 0.28);
+  const grit = asphaltTexture();
+  grit.repeat.set(14,4);
+  block(0,-0.05,-14,180,0.1,47,new THREE.MeshStandardMaterial({
+    map: grit, color:'#dbbd9a', emissive:'#665443'
+  }));
+
+  // Recessed guardhouse and two clear vehicle lanes.
+  block(0,8,-13,12,16,7,'#ded5bf',true);
+  block(0,4,-9.35,12,8,0.35,glass);
+  for (const x of [-5.7,-3,-1.5,1.5,3,5.7])
+    block(x,4,-9,0.28,8,0.5,stone);
+  for (let y=4;y<8;y+=0.55) block(0,y,-9,12,0.16,0.4,slate);
+  block(0,4,-8.8,13,0.45,2,slate);
+  block(0,12.6,-9,8,6,1,slate);
+  createSign(scene);
+  for (const side of [-1,1]) {
+    const x = side * 18;
+    block(x,4.9,-10,2.6,9.8,3.2,slate,true);
+    for (let y=0.5;y<10;y+=1)
+      block(x,y,-10,2.68,0.33,3.28,'#847666');
+    block(x-side*1.15,5,-8.3,0.32,10,0.3,stone);
+    for (const [y,h,finish] of [[11,1.65,stone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
+      block(side*10,y,-9.6,16.5,h,2,finish).rotation.z = -side*0.19;
+    block(side*54.5,2.3,-10,71,4.6,1,'#978772',true);
+    block(side*54.5,4.65,-10,71,0.2,1.3,slate);
+    for (let i=0;i<10;i++)
+      createPalm(scene,world,side*(21+i*6),-13-(i%3),7+i%5);
+  }
+  block(0,0.17,-1,22,0.34,4.1,'#333b32',true);
+  createRailing(scene,world,-11,11,1.05);
+  createGarden(scene);
+  for (const x of [-9,-6.4,6.4,9])
+    createPalm(scene,world,x,-2,Math.abs(x)>8 ? 10 : 11.6);
+
+  // Shopfront and printed fascia.
+  const blue = material('#072c71');
+  block(35,3,-5,18,6,9,'#ebe4d2',true);
+  block(39,2.4,-0.35,9,4.8,0.4,glass);
+  for (const x of [34.5,37.5,40.5,43.5]) block(x,2.4,0,0.24,4.8,0.4,blue);
+  block(39,4.6,0,9.5,0.55,1.7,blue);
+  block(30,2,-0.2,6,1.6,0.65,glass);
+  block(30,1.2,0,6.5,0.2,1.2,stone);
+  function panel(x:number,y:number,w:number,h:number,draw:(c:CanvasRenderingContext2D)=>void) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2048;
+    canvas.height = Math.round(2048*h/w);
+    const c = canvas.getContext('2d')!;
+    draw(c);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    block(x,y,0, w,h,1,blue);
+    const print = new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map}));
+    print.position.set(x,y,0.51);
+    scene.add(print);
+  }
+  panel(35,6,18.4,2.2,c=>{
+    c.fillStyle='#103f89';
+    c.fillRect(0,0,2048,245);
+    for (const x of [35,1050]) {
+      c.fillStyle='#df2826';
+      c.fillRect(x,37,170,170);
+      c.fillStyle='white';
+      c.fillRect(x+32,69,106,106);
+      c.fillStyle='#103f89';
+      c.fillRect(x+56,93,58,58);
+      c.fillStyle='white';
+      c.font='bold 126px Arial';
+      c.fillText(x===35?'ਐਚ ਡੀ ਐਫ ਸੀ ਬੈਂਕ':'HDFC BANK',x+210,167,740);
+    }
+  });
+  panel(32,10.6,12,7,c=>{
+    c.fillStyle='#fffaf0';
+    c.fillRect(0,0,2048,1200);
+    c.textAlign='center';
+    c.fillStyle='#183974';
+    c.font='900 106px Arial';
+    c.fillText('AMRITSAR GROUP OF COLLEGES',1024,163,1940);
+    c.fillStyle='#bc442e';
+    c.font='bold 100px Arial';
+    c.fillText('ADMISSIONS OPEN',1024,340);
+    const courses=['ENGINEERING','MANAGEMENT','PHARMACY','LAW','AGRICULTURE','COMPUTER APPLICATIONS'];
+    courses.forEach((course,i)=>{
+      const x=70+(i%2)*980, y=440+Math.floor(i/2)*220;
+      c.fillStyle='#243f83';
+      c.fillRect(x,y,920,165);
+      c.fillStyle='#efb444';
+      c.fillRect(x,y,22,165);
+      c.fillStyle='white';
+      c.font='bold 65px Arial';
+      c.fillText(course,x+470,y+104,830);
+    });
+    c.fillStyle='#efb444';
+    c.fillRect(0,1120,2048,80);
+  });
+
+  for (const x of [-25,49]) block(x,8,3,0.24,16,0.24,slate,true);
+  for (let i=0;i<4;i++) {
+    const y=13+i*0.85;
+    const cable = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-25,y,3), new THREE.Vector3(12,y-3,3), new THREE.Vector3(49,y,3));
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(cable,32,0.036,5),slate));
+  }
+  for (const x of [-92,92]) block(x,3,20,2,6,120,slate,true);
+  for (const z of [-37,72]) block(0,3,z,188,6,2,slate,true);
+}
