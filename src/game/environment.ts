@@ -537,7 +537,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       const wall=x-w/2;
       const edge=wall-3.1;
       const bay=h/12;
-      const pier=material('#9b8371');
+      const pier=material('#b29573');
       const chalk=material('#ede6d9');
       const pane=material('#23354e',0.14,0.42);
       const aluminum=material('#c4ccd0',0.4,0.22);
@@ -548,6 +548,58 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       block((wall+groundFace)/2,2.7,-d,wall-groundFace,5.4,h,chalk,true);
       block(x,height+1.05,-d,w,2.1,h,chalk);
       block(x,height+2.22,-d,w,0.24,h,sill);
+      // Flat terrace, parapet, stair headroom and rooftop tank.
+      const roofY=height+2.34;
+      const iron=material('#252728',0.52,0.45);
+      for(const side of [-1,1]){
+        block(x+side*(w/2-0.11),roofY+0.28,-d,0.22,0.56,h,chalk);
+        block(x,roofY+0.28,-d+side*(h/2-0.11),w,0.56,0.22,chalk);
+      }
+      block(x+2,roofY+1.35,-d-4,5,2.7,6,chalk);
+      block(x+2,roofY+2.77,-d-4,5.6,0.2,6.5,sill);
+      block(x+1,roofY+1.1,-d-0.96,1.3,2.2,0.1,iron);
+      const tank=new THREE.Mesh(new THREE.CylinderGeometry(0.83,0.83,1.65,24),slate);
+      tank.position.set(x+3,roofY+0.83,-d-9);
+      tank.castShadow=true;
+      scene.add(tank);
+      // Wall-mounted sign at the far stair, facing the road.
+      const signZ=front-11.5*bay;
+      block(edge+0.46,2.7,signZ,1,5.4,bay-0.2,chalk,true);
+      const board=document.createElement('canvas');
+      board.width=768; board.height=416;
+      const ink=board.getContext('2d')!;
+      ink.fillStyle='#39291e'; ink.fillRect(0,0,768,416);
+      ink.strokeStyle=ink.fillStyle='#fff0cf'; ink.lineWidth=12;
+      ink.strokeRect(8,8,752,400);
+      ink.textAlign='center'; ink.font='900 94px Arial';
+      ink.fillText('AMRITSAR',384,176,682);
+      ink.fillText('LAW COLLEGE',384,301,682);
+      const boardMap=new THREE.CanvasTexture(board);
+      boardMap.colorSpace=THREE.SRGBColorSpace;
+      boardMap.anisotropy=8;
+      const plaque=new THREE.Mesh(new THREE.PlaneGeometry(2.62,1.42),new THREE.MeshBasicMaterial({map:boardMap}));
+      plaque.rotation.y=-Math.PI/2;
+      plaque.position.set(edge-0.08,3.18,signZ);
+      scene.add(plaque);
+      for(const offset of [-0.63,0.63]){
+        const z=front-8.5*bay+offset;
+        block(groundFace-0.34,2.25,z,0.64,0.95,1.18,sill);
+        block(groundFace-0.4,1.73,z,0.8,0.07,1.22,iron);
+        const fan=new THREE.Mesh(new THREE.CircleGeometry(0.36,24),iron);
+        fan.position.set(groundFace-0.675,2.25,z);
+        fan.rotation.y=-Math.PI/2;
+        scene.add(fan);
+        for(let j=-4;j<=4;j++)
+          block(groundFace-0.7,2.25+j*0.075,z,0.02,0.019,0.72,aluminum);
+      }
+      const pipeZ=front-7*bay;
+      block(edge-0.23,8.8,pipeZ,0.13,17.2,0.13,pipe);
+      block(edge-0.23,0.34,pipeZ-5.8,0.14,0.14,11.6,pipe);
+      for(const y of [1.7,6.95,10.75,14.55]){
+        block(edge-0.11,y,pipeZ-0.61,0.42,0.7,0.88,pipe);
+        for(const side of [-1,1])
+          block(edge-0.33,y,pipeZ-0.61+side*0.17,0.04,0.34,0.18,chalk);
+      }
       for(let j=0;j<=12;j++) {
         const z=front-0.21-(h-0.42)*j/12;
         block(edge+0.42,8.56,z,0.8,17.12,0.42,pier,true);
@@ -577,7 +629,17 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
             for(let k=0;k<6;k++) block(wall-0.5,y+2.72+k*0.08,z,0.03,0.028,0.74,slate);
           }
         }
+        if(i===11) continue;
         if(i===6 || i===10) {
+          if(i===10) {
+            for(const side of [-1,1]){
+              const railZ=z+side*1.39;
+              for(const step of [0,3,6,9])
+                block(groundFace-0.24-step*0.36,pavementTop+(10-step)*0.17+0.48,railZ,0.065,0.96,0.065,iron);
+              for(const rise of [0.46,0.96])
+                block(groundFace-1.86,pavementTop+0.935+rise,railZ,3.72,0.058,0.058,iron,false,Math.atan2(0.17,0.36));
+            }
+          }
           lawWindow(groundFace,3.33,z,2.92,2.3);
           for(let step=0;step<10;step++)
             block(groundFace-0.24-step*0.36,pavementTop+(10-step)*0.085,z,0.37,(10-step)*0.17,2.95,sill,true);
@@ -587,7 +649,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
           lawWindow(groundFace,3.86,z,1.72,2.45);
         }
       }
-      block(edge-0.23,8.6,front-7*bay,0.13,17.2,0.13,pipe);
+
       for (const y of [3.8,7.3,11.1,14.9]) {
         block(0.2,y,front+0.01,2.55,1.68,0.035,pane);
         block(0.4,y,front+0.05,0.06,1.68,0.05,aluminum);
