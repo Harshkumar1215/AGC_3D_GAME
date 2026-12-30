@@ -15,10 +15,19 @@ export class InputManager {
     const sprint = document.querySelector<HTMLElement>('#mobile-sprint');
     const toggleSprint = () => {
       this.sprintEnabled = !this.sprintEnabled;
+      if (sprint) sprint.textContent = this.sprintEnabled ? 'RUN ON' : 'RUN';
       sprint?.classList.toggle('active', this.sprintEnabled);
       sprint?.setAttribute('aria-pressed', String(this.sprintEnabled));
     };
-    sprint?.addEventListener('click', toggleSprint);
+    // A second finger may not generate a click while the joystick is held.
+    sprint?.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      toggleSprint();
+    });
+    sprint?.addEventListener('click', event => {
+      if (event.detail === 0) toggleSprint();
+    });
     window.addEventListener('keydown', (event) => {
       if (!event.repeat && (event.code === 'ShiftLeft' || event.code === 'ShiftRight')) toggleSprint();
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();

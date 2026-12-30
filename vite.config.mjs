@@ -13,7 +13,7 @@ export default defineConfig({
       handler(html) {
         return html
           .replace('<link rel="stylesheet" href="./play/game.css">', '')
-          .replace('src="./play/game.js"', 'src="/src/main.ts"');
+          .replace(/src="\.\/play\/game\.js(?:\?[^"]*)?"/, 'src="/src/main.ts"');
       },
     },
   }, {
