@@ -452,7 +452,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const [,x,d,w,h] of lawns)
     block(x,-0.03,-d,w,0.08,h,'#638647');
   for (const [i,[x,d,w,h]] of roads.entries())
-    block(x,0.006+i*0.0005,-d,w,0.022,h,i<9?'#777675':'#baab94');
+    block(x,0.006+i*0.0005,-d,w,0.022,h,i===0?'#b3a794':'#777675');
   for (const [i,[x,d,w,h]] of paths.entries()) {
     if (i!==2) {
       block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
@@ -480,8 +480,33 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       world.createCollider(RAPIER.ColliderDesc.convexHull(points)!.setTranslation(x,0,baseZ));
     }
   }
-  for (let d=15;d<junction-3;d+=8)
-    block(-12,0.032,-d,0.14,0.01,3.6,'#fff2ca');
+  // Square concrete paving and blue-grey tiles along the first building.
+  for(let d=16;d<junction-4;d+=4)
+    block(-12,0.018,-d,5.86,0.003,0.026,'#807665');
+  block(-3.45,0.5085,-42.5,3.1,1.017,43,'#999384',true);
+  const paving=document.createElement('canvas');
+  paving.width=paving.height=256;
+  const brush=paving.getContext('2d')!;
+  brush.fillStyle='#716e69';
+  brush.fillRect(0,0,256,256);
+  const palette=['#8a9aaa','#c5b28f','#adb1ae','#6e8090'];
+  for(let i=0;i<4;i++) for(let j=0;j<4;j++){
+    brush.fillStyle=palette[(i+(j%2)*2+Math.floor(j/2))%4];
+    brush.fillRect(i*64,j*64,63,63);
+  }
+  const tileMap=new THREE.CanvasTexture(paving);
+  tileMap.colorSpace=THREE.SRGBColorSpace;
+  tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;
+  tileMap.repeat.set(3,21.5);
+  tileMap.anisotropy=8;
+  const tiles=new THREE.Mesh(new THREE.PlaneGeometry(6,43),new THREE.MeshStandardMaterial({map:tileMap}));
+  tiles.rotation.x=-Math.PI/2;
+  tiles.position.set(-6,1.02,-42.5);
+  tiles.receiveShadow=true;
+  scene.add(tiles);
+  block(-8.95,0.52,-42.5,0.18,1.03,43,'#8a8179');
+  for(let d=22;d<63;d+=3) block(-15.3,0.55,-d,0.055,1.1,0.055,'#355340');
+  for(const y of [0.52,1.04]) block(-15.3,y,-42,0.07,0.07,40,'#355340');
   const [parkX,parkD,parkW,parkH] = parking;
   block(parkX,0.008,-parkD,parkW,0.025,parkH,'#777975');
   for (let d=parkD-8;d<=parkD+8;d+=3)
@@ -500,19 +525,70 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     const roof = flat ? concrete : blueRoof;
     block(x,height/2,-d,w,height,h,trim,true);
     if (name==='1 Law') {
-      // Front wall at 18.05 m, 6 m behind the back of the gate at 12.05 m.
-      const front = -d+h/2;
-      block(x,height+0.16,-d,w,0.32,h,stone);
-      for(let y=0.5;y<height;y+=0.48)
-        block(x,y,front+0.008,w,0.018,0.016,'#baaa90');
-      for(const side of [-1,1])
-        block(x+side*7,9,front+0.05,0.44,11,0.1,stone);
-      block(x,3.6,front+0.09,w,0.23,0.18,stone);
-      block(x,1.6,front+0.04,9,3.2,0.08,slate);
-      for(let y=0.12;y<3.2;y+=0.14)
-        block(x,y,front+0.1,9,0.045,0.05,'#aaa79b');
-      for(let j=0;j<4;j++) for(let offset=3;offset<h-1;offset+=4)
-        block(x-w/2-0.04,2+j*3.8,front-offset,0.08,1.8,2.35,glass);
+      const front=-d+h/2;
+      const wall=x-w/2;
+      const edge=wall-3.1;
+      const bay=h/12;
+      const pier=material('#9b8371');
+      const chalk=material('#ede6d9');
+      const pane=material('#23354e',0.14,0.42);
+      const aluminum=material('#c4ccd0',0.4,0.22);
+      const sill=material('#bbb1a2');
+      const pipe=material('#812d33');
+      // The ground floor projects beyond the recessed upper galleries.
+      const groundFace=wall-2.45;
+      block((wall+groundFace)/2,2.7,-d,wall-groundFace,5.4,h,chalk,true);
+      block(x,height+1.05,-d,w,2.1,h,chalk);
+      block(x,height+2.22,-d,w,0.24,h,sill);
+      for(let j=0;j<=12;j++) {
+        const z=front-0.21-(h-0.42)*j/12;
+        block(edge+0.42,8.56,z,0.8,17.12,0.42,pier,true);
+      }
+      for(const level of [5.4,9.2,13,16.8]) {
+        block(wall-1.5,level,-d,3.55,0.29,h,sill);
+        block(edge,level+0.34,-d,0.32,1.02,h,chalk);
+        block(x,level+0.34,front-0.13,w,1.02,0.26,chalk);
+        block(wall-1.55,level+0.34,front-0.13,3.1,1.02,0.26,chalk);
+      }
+      function lawWindow(face:number,y:number,z:number,winH:number,winW:number) {
+        block(face-0.045,y,z,0.085,winH,winW,pane);
+        for(const t of [-0.5,0.22,0.5])
+          block(face-0.105,y,z+winW*t,0.082,winH,0.053,aluminum);
+        for(const side of [-1,1])
+          block(face-0.11,y+side*winH/2,z,0.12,0.075,winW+0.09,aluminum);
+      }
+      for(let i=0;i<12;i++) {
+        const z=front-(i+0.5)*bay;
+        for(let level=0;level<3;level++) {
+          const y=5.4+level*3.8;
+          const face=i<2-level ? groundFace : wall;
+          if(face!==wall) block((wall+face)/2,y+1.9,z,wall-face,3.8,bay,chalk);
+          lawWindow(face,y+1.95,z,2.15,2.2);
+          if(i%4===2) {
+            block(wall-0.25,y+2.93,z,0.46,0.62,0.94,sill);
+            for(let k=0;k<6;k++) block(wall-0.5,y+2.72+k*0.08,z,0.03,0.028,0.74,slate);
+          }
+        }
+        if(i===6 || i===10) {
+          lawWindow(groundFace,3.33,z,2.92,2.3);
+          for(let step=0;step<5;step++)
+            block(groundFace-0.24-step*0.36,1.017+(5-step)*0.085,z,0.37,(5-step)*0.17,2.95,sill,true);
+          block(groundFace-0.2,5,z,0.35,0.3,3.1,stone);
+        } else {
+          lawWindow(groundFace,1.66,z,0.82,2.45);
+          lawWindow(groundFace,3.86,z,1.72,2.45);
+        }
+      }
+      block(edge-0.23,8.6,front-7*bay,0.13,17.2,0.13,pipe);
+      for (const y of [3.8,7.3,11.1,14.9]) {
+        block(0.2,y,front+0.01,2.55,1.68,0.035,pane);
+        block(0.4,y,front+0.05,0.06,1.68,0.05,aluminum);
+      }
+      for(let y=5.9;y<16.8;y+=0.4)
+        block(8,y,front+0.012,9.8,0.022,0.03,sill);
+      for(const px of [2.8,13.1]) block(px,10.8,front+0.055,0.53,12.6,0.13,pier);
+      block(8,2.15,front+0.015,8.8,4.3,0.04,slate);
+      for(let y=0.12;y<4.3;y+=0.16) block(8,y,front+0.05,8.8,0.05,0.06,sill);
       continue;
     }
     block(x,height+0.2,-d,w+0.8,0.4,h+0.8,roof);
