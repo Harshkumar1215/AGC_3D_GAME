@@ -258,30 +258,28 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     [30,8,2,0.65],[-4,27,4,0.8],[10,31.4,3.6,0.75],[17,31,1,0.5],[-24,49,6,1.2]])
     puddle(x,z,w,d);
 
-  // Recessed guardhouse and two clear vehicle lanes.
-  block(0,8,-13,12,16,7,concrete,true);
-  block(0,4,-9.35,12,8,0.35,glass);
-  for (const x of [-5.7,-3,-1.5,1.5,3,5.7])
-    block(x,4,-9,0.28,8,0.5,stone);
-  for (let y=4;y<8;y+=0.55) block(0,y,-9,12,0.16,0.4,slate);
-  block(0,4,-8.8,13,0.45,2,slate);
-  block(0,12.6,-9,8,6,1,slate);
-  // Campus wing with recessed window bands, floor slabs and vertical fins.
-  block(0,7.7,-25,10,15.4,17,glass,true);
-  for (const y of [0.3,4,7.8,11.6,15.4])
-    block(0,y,-25,12,0.66,17.2,concrete);
+  // A single shallow pier carries the sign and matches the two end piers.
+  function gatePier(x:number,z:number) {
+    block(x,4.9,z,2.6,9.8,3.2,slate,true);
+    for (let y=0.5;y<10;y+=1)
+      block(x,y,z,2.68,0.33,3.28,'#847666');
+  }
+  gatePier(0,-10.45);
+  for (const side of [-1,1])
+    block(side*1.15,4.2,-8.78,0.26,8.4,0.18,stone);
+  const backing = new THREE.Mesh(new THREE.CylinderGeometry(4.26,4.26,0.4,96),slate);
+  backing.rotation.x = Math.PI/2;
+  backing.position.set(0,12.6,-8.68);
+  backing.castShadow = true;
+  scene.add(backing);
   for (const side of [-1,1]) {
-    for (let z=-17;z>=-33;z-=2)
-      block(side*5.22,7.7,z,0.42,15.4,0.32,concrete);
     for (let i=0;i<35;i++)
       block(side*(6.2+i*2.4),0.16,30.11,2.38,0.29,0.045,i%2 ? '#ded9c4' : '#34342f');
   }
   createSign(scene);
   for (const side of [-1,1]) {
     const x = side * 18;
-    block(x,4.9,-10,2.6,9.8,3.2,slate,true);
-    for (let y=0.5;y<10;y+=1)
-      block(x,y,-10,2.68,0.33,3.28,'#847666');
+    gatePier(x,-10);
     block(x-side*1.15,5,-8.3,0.32,10,0.3,stone);
     for (const [y,h,finish] of [[11,1.65,stone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
       block(side*10,y,-9.6,16.5,h,2,finish,false,-side*0.19);
@@ -443,7 +441,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   const trim = material('#edece4');
   const blueRoof = material('#3c7ec2',0.48,0.16);
-  for (const [name,x,d,w,h,floors] of buildings.slice(1)) {
+  for (const [name,x,d,w,h,floors] of buildings) {
     const height = floors*3.8;
     const flat = x<35 && d>110 || d>=340 || d===294;
     const roof = flat ? concrete : blueRoof;

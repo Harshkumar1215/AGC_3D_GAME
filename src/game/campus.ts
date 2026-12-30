@@ -23,7 +23,7 @@ export const lawns: [string,...Rect][] = [
 ];
 // Empty labels extend a named building, leaving the inner courts open.
 export const buildings: [string,...Rect,number][] = [
-  ['Entry',0,22,12,24,4],['1 Law',9,53,17,24,3],
+  ['1 Law',9,53,17,24,3],
   ['2 Powerhouse',9,80,17,21,1],['3 Building',9,109,17,27,3],
   ['6 Canteen',32,146,18,42,1],['Building',-29,139,22,43,3],
   ['West hall',134,182,40,31,3],
@@ -63,12 +63,12 @@ export function mapSvg() {
   ${pentagons.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="9" fill="#987450"/>').join('')}
   ${roads.map(r=>rect(r,'#a69f89')).join('')}
   ${trees.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="2" fill="#254b39"/>').join('')}
-  ${buildings.map(([,x,d,w,h],i)=>rect([x,d,w,h],i>=7&&i<=11||i>=21?'#b4a28b':'#497fb2')).join('')}
+  ${buildings.map(([,x,d,w,h],i)=>rect([x,d,w,h],i>=6&&i<=10||i>=20?'#b4a28b':'#497fb2')).join('')}
   <circle cx="-165" cy="222" r="13" stroke="#c3b9a6" stroke-width="5" fill="#518552"/>
   <circle cx="-165" cy="222" r="2.65" fill="#8ccdd7"/>
   ${rect([0,-29,180,39],'#526161')}
   <g font-size="6.3" font-weight="bold" stroke="#142926" stroke-width="1.6" paint-order="stroke">
-  ${[...buildings.slice(1),...lawns].filter(([name])=>name).map(([name,x,d])=>label(name,x,d)).join('')}
+  ${[...buildings,...lawns].filter(([name])=>name).map(([name,x,d])=>label(name,x,d)).join('')}
   ${label('Parking',-29,184)}${label('4',8,139)}${label('5',8,177)}${label('Main gate',0,4)}${label('GT ROAD',35,-30)}${label('HDFC',36,4)}
   ${label('N ↑',211,32)}</g>
   <path d="M-210 56v4h50v-4" fill="none" stroke="white"/>
