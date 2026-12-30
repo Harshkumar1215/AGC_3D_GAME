@@ -25,25 +25,22 @@ function box(
   return mesh;
 }
 
-function asphaltTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 512;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Unable to create asphalt texture canvas.');
-  context.fillStyle = '#303331';
-  context.fillRect(0, 0, 512, 512);
-  let seed = 2612026;
-  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 18000; i++) {
-    const shade = Math.floor(45 + random() * 48);
-    context.fillStyle = `rgba(${shade},${shade},${shade},${random() * 0.28})`;
-    context.fillRect(random() * 512, random() * 512, 1 + random() * 3, 1 + random() * 2);
+// Poly Haven CC0 texture sets. Only the albedo contains sRGB colour data.
+function surface(name: string, x: number, y: number, tint = '#ffffff') {
+  const loader = new THREE.TextureLoader();
+  function load(channel: string) {
+    const map = loader.load('/surfaces/' + name + '_' + channel + '_1k.jpg');
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(x, y);
+    map.anisotropy = 4;
+    return map;
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(16, 8);
-  return texture;
+  const map = load('diff');
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({
+    color: tint, map, roughnessMap: load('rough'), normalMap: load('nor_gl'),
+    normalScale: new THREE.Vector2(0.8, 0.8)
+  });
 }
 
 function signTexture(): THREE.CanvasTexture {
@@ -153,7 +150,7 @@ function createSign(scene: THREE.Scene): void {
 
 function createGarden(scene: THREE.Scene): void {
   const shrubGeometry = new THREE.IcosahedronGeometry(0.62, 1);
-  const shrubMaterial = material('#38583b', 0.98);
+  const shrubMaterial = material('#ccccae', 0.98);
   const shrubs = new THREE.InstancedMesh(shrubGeometry, shrubMaterial, 62);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 62; i++) {
@@ -164,6 +161,7 @@ function createGarden(scene: THREE.Scene): void {
     dummy.rotation.y = i * 1.4;
     dummy.updateMatrix();
     shrubs.setMatrixAt(i, dummy.matrix);
+    shrubs.setColorAt(i, new THREE.Color().setHSL(0.21 + 0.04*Math.sin(i), 0.48, 0.35 + (i%5)*0.07));
   }
   shrubs.castShadow = true;
   shrubs.receiveShadow = true;
@@ -190,14 +188,14 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
 
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(180, 39),
-    new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.92, metalness: 0.01 }),
+    surface('aerial_asphalt_01', 12, 2.6),
   );
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.01, 29);
   road.receiveShadow = true;
   scene.add(road);
-  const shoulder = material('#8e8879', 0.95);
-  box(scene, world, [180, 0.18, 3.2], [0, -0.08, 7.9], shoulder);
+  const shoulder = surface('brown_mud_02', 25, 0.45);
+  box(scene, world, [180, 0.18, 3.2], [0, -0.085, 7.9], shoulder);
   box(scene, world, [180, 0.18, 3.2], [0, 0.02, 50.1], shoulder);
   const marking = material('#ded8bd', 0.8);
   for (const z of [11.2, 18.5, 39.5, 46.8]) {
@@ -218,7 +216,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
 
   const stone = material('#c6a882');
   const slate = material('#383432');
-  const glass = material('#32484e', 0.25, 0.28);
+  const glass = material('#32484e', 0.13, 0.48);
   const grit = asphaltTexture();
   grit.repeat.set(14,4);
   block(0,-0.05,-14,180,0.1,47,new THREE.MeshStandardMaterial({
@@ -226,7 +224,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }));
 
   // Recessed guardhouse and two clear vehicle lanes.
-  block(0,8,-13,12,16,7,'#ded5bf',true);
+  block(0,8,-13,12,16,7,concrete,true);
   block(0,4,-9.35,12,8,0.35,glass);
   for (const x of [-5.7,-3,-1.5,1.5,3,5.7])
     block(x,4,-9,0.28,8,0.5,stone);
@@ -255,7 +253,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
 
   // Shopfront and printed fascia.
   const blue = material('#072c71');
-  block(35,3,-5,18,6,9,'#ebe4d2',true);
+  block(35,3,-5,18,6,9,concrete,true);
   block(39,2.4,-0.35,9,4.8,0.4,glass);
   for (const x of [34.5,37.5,40.5,43.5]) block(x,2.4,0,0.24,4.8,0.4,blue);
   block(39,4.6,0,9.5,0.55,1.7,blue);

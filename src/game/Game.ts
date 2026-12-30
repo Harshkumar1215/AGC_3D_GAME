@@ -1,3 +1,4 @@
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildEnvironment } from './environment';
@@ -54,7 +55,7 @@ export class Game {
     this.root.appendChild(this.renderer.domElement);
 
     this.scene.background = new THREE.Color('#90badc');
-    this.scene.fog = new THREE.FogExp2('#a9b5b7', 0.0028);
+    this.scene.fog = new THREE.FogExp2('#a9b5b7', 0.005);
     const ambient = new THREE.HemisphereLight('#e7efff', '#777568', 1.55);
     this.scene.add(ambient);
     const sun = new THREE.DirectionalLight('#fff0d6', 3.1);
@@ -65,13 +66,21 @@ export class Game {
     sun.shadow.camera.right = 75;
     sun.shadow.camera.top = 60;
     sun.shadow.camera.bottom = -60;
+    sun.shadow.radius = 2;
     sun.shadow.bias = -0.00015;
     sun.shadow.normalBias = 0.025;
     this.scene.add(sun);
     sun.target.position.set(0, 0, 12);
     this.scene.add(sun.target);
 
-    await RAPIER.init();
+    const sky = new HDRLoader().loadAsync('/surfaces/sky.hdr').then(texture => {
+      texture.mapping = THREE.EquirectangularReflectionMapping;
+      this.scene.background = this.scene.environment = texture;
+      this.scene.backgroundIntensity = 1.35;
+      this.scene.environmentIntensity = 0.85;
+      ambient.intensity = 0.36;
+    }).catch(error => console.warn('Using fallback daylight', error));
+    await Promise.all([RAPIER.init(), sky]);
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     buildEnvironment(this.scene, this.world);
     this.scene.traverse((object) => {
