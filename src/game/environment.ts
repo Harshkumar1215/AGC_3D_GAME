@@ -529,7 +529,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const [x,d] of trees) {
     const height = 4+random()*3;
     block(x,height/2,-d,0.44,height,0.44,'#62513b',true);
-    growTree(x,z,height);
+    growTree(x,-d,height);
   }
   // Engineering rotunda and circular arrival drive.
   const [fx,fd] = fountain;
