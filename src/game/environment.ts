@@ -94,28 +94,34 @@ function palmFactory(instances: StaticInstances, world: RAPIER.World) {
     );
   };
   const leafMaterial = material('#ffffff', 0.9);
-  const leafTipMaterial = material('#476846', 0.9);
-  const leafletGeometry = new THREE.ConeGeometry(0.15, 1, 4);
+  const leafTipMaterial = material('#73862a', 0.9);
+  const leafletGeometry = new THREE.ConeGeometry(0.052, 1, 4);
   const leafDummy = new THREE.Object3D();
-  const colors = [new THREE.Color('#476846'), new THREE.Color('#294b36')];
+  const colors = [new THREE.Color('#73862a'), new THREE.Color('#34551c')];
   return (x: number, z: number, height: number) => {
     placeTrunk(x, z, height);
-    for (let i = 0; i < 9; i++) {
-      const angle = (i / 9) * Math.PI * 2 + Math.sin(x * 7 + z) * 0.34;
+    const branches = Math.abs(x)<10 && z>-9 ? 19 : 9;
+    const size = Math.min(1,height/7);
+    for (let i = 0; i < branches; i++) {
+      const angle = (i / branches) * Math.PI * 2 + Math.sin(x * 7 + z) * 0.34;
       const length = 3.1 + (i % 3) * 0.25;
       frond.position.set(x, height, z);
       frond.rotation.y = -angle;
-      frond.scale.x = length / 3.3;
+      frond.scale.setScalar(size);
+      frond.scale.x *= length / 3.3;
+      frond.rotation.z = 0.23 + 0.48*Math.sin(i*2.4);
       instances.add(rib, leafTipMaterial, frond);
-      const leafletCount = 12;
+      const leafletCount = branches>9 ? 32 : 12;
       for (let j = 1; j <= leafletCount; j++) {
         const t = j / (leafletCount + 1);
         const point = spine.getPoint(t).applyMatrix4(frond.matrix);
-        const leafletLength = Math.sin(t * Math.PI) * 0.9 + 0.1;
+        const leafletLength = size*(Math.sin(t * Math.PI) * 0.86 + 0.13);
         for (const side of [-1, 1]) {
-          leafDummy.position.set(point.x + Math.cos(angle + side * 0.9) * leafletLength * 0.42, point.y - leafletLength * 0.25, point.z + Math.sin(angle + side * 0.9) * leafletLength * 0.42);
-          leafDummy.rotation.set(Math.sin(angle + side * 0.9) * 0.8, 0, -Math.cos(angle + side * 0.9) * 0.8);
-          leafDummy.scale.set(1, leafletLength, 1);
+          const direction = angle + side*(1.23-t*0.55);
+          const blade = new THREE.Vector3(Math.cos(direction), -0.8-t, Math.sin(direction)).normalize();
+          leafDummy.position.copy(point).addScaledVector(blade, leafletLength/2);
+          leafDummy.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, blade);
+          leafDummy.scale.set(size, leafletLength, size);
           instances.add(leafletGeometry, leafMaterial, leafDummy, colors[j % 2]);
         }
       }
@@ -164,10 +170,11 @@ function createGarden(scene: THREE.Scene): void {
     dummy.rotation.y = i * 1.4;
     dummy.updateMatrix();
     shrubs.setMatrixAt(i, dummy.matrix);
-    shrubs.setColorAt(i, new THREE.Color().setHSL(0.21 + 0.04*Math.sin(i), 0.48, 0.35 + (i%5)*0.07));
+    shrubs.setColorAt(i, new THREE.Color().setHSL(0.21 + 0.04*Math.sin(i), 0.48, 0.22 + (i%5)*0.045));
   }
   shrubs.castShadow = true;
   shrubs.receiveShadow = true;
+  shrubs.position.set(0.9,0,-4);
   scene.add(shrubs);
   const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.55, 4), material('#5e7548'), 90);
   for (let i = 0; i < 90; i++) {
@@ -178,6 +185,7 @@ function createGarden(scene: THREE.Scene): void {
     grass.setMatrixAt(i, dummy.matrix);
   }
   grass.castShadow = true;
+  grass.position.set(0.9,0,-4);
   scene.add(grass);
 }
 
@@ -270,7 +278,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       scene.add(patch);
     }
   }
-  for (const [x,z,w,d] of [[-13,7,5,1.4],[4,9,6,1.1],[23,6,4,1.2],
+  for (const [x,z,w,d] of [[23,6,4,1.2],
     [30,8,2,0.65],[-4,27,4,0.8],[10,31.4,3.6,0.75],[17,31,1,0.5],[-24,49,6,1.2]])
     puddle(x,z,w,d);
 
@@ -343,8 +351,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for(const y of [1.05,2.15,3.25,4.35])
       block(side*1.9,y,-8.82,3.72,0.17,0.08,inset);
   }
-  block(0,0.17,-1,16,0.34,4.1,'#435431',true);
-  createRailing(box,world,-8,8,1.05);
+  block(0.9,0.17,-5,16,0.34,4.1,'#435431',true);
+  createRailing(box,world,-7.1,8.9,-2.95);
   createGarden(scene);
   const border=new THREE.BoxGeometry(0.78,0.31,0.34);
   const borderPart=new THREE.Object3D();
@@ -352,26 +360,26 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const bloom=new THREE.IcosahedronGeometry(0.09,0);
   const petals=material('#ffffff');
   for(let i=0;i<20;i++){
-    borderPart.position.set(-7.41+i*0.78,0.16,1.24);
+    borderPart.position.set(-6.51+i*0.78,0.16,-2.76);
     instances.add(border,i%2?yellow:inset,borderPart);
   }
   for(let i=0;i<90;i++){
-    borderPart.position.set(-7.45+i/6,0.82+0.16*Math.sin(i*4),0.52+0.16*Math.cos(i));
+    borderPart.position.set(-6.55+i/6,0.82+0.16*Math.sin(i*4),-3.48+0.16*Math.cos(i));
     instances.add(bloom,petals,borderPart,new THREE.Color(i%3?'#f0b127':'#ce3831'));
   }
   for(const side of [-1,1]){
-    createPalm(side*6.45,-2,10.4);
-    createPalm(side*5.1,-0.95,5.4);
-    createPalm(side*2.4,-1.8,3.4);
+    createPalm(1+side*6.4,-5.8,9.25-side*0.4);
+    createPalm(1+side*5.1,-4.95,4.7);
+    createPalm(1+side*2.4,-5.8,2.95);
   }
   // Kerbside lamp and approach paving.
   block(-16.4,5.6,-5,0.15,11.2,0.15,inset,true);
   block(-15.45,11.54,-5,2.12,0.13,0.13,inset,false,0.37);
   block(-14.25,11.94,-5,0.85,0.16,0.36,steelGate);
-  for(const side of [-1,1]) {
-    block(side*10.22,0.005,-2.5,4.36,0.035,12.8,'#ada094');
-    for(let j=0;j<18;j++) block(side*10.22,0.024,3.5-j*0.7,4.36,0.003,0.018,'#82776b');
-  }
+  block(0,0.006,5.6,36,0.025,7.8,surface('aerial_asphalt_01',4,1,'#ab9c94'));
+  block(0,0.006,-3.6,32,0.025,10.6,surface('concrete_wall_004',6,2,'#d2bfae'));
+  for(let j=0;j<15;j++) block(0,0.02,1.55-j*0.7,32,0.002,0.018,'#82776b');
+  for(let j=-11;j<=11;j++) block(j*1.4,0.02,-3.6,0.014,0.002,10.6,'#82776b');
 
   // Layered tree crowns break up the skyline behind the perimeter wall.
   const growTree=treeFactory(instances);
