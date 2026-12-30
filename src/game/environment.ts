@@ -201,14 +201,21 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   box(scene, world, [180, 0.18, 3.2], [0, 0.02, 7.9], shoulder);
   box(scene, world, [180, 0.18, 3.2], [0, 0.02, 50.1], shoulder);
   const marking = material('#ded8bd', 0.8);
-  for (const z of [11.4, 27.1, 46.4]) {
+  for (const z of [11.2, 18.5, 39.5, 46.8]) {
     for (let x = -87; x < 88; x += 16) box(scene, world, [8, 0.025, 0.14], [x, 0.09, z], marking);
   }
-  box(scene, world, [180, 0.34, 1.15], [0, 0.12, 34.8], material('#6b6b61'), true);
-  box(scene, world, [180, 0.06, 0.12], [0, 0.31, 34.8], material('#d7c88f'));
+  const median = material('#6b6b61');
+  for (const side of [-1, 1]) {
+    box(scene, world, [85, 0.34, 1.15], [side * 47.5, 0.12, 29], median, true);
+  }
+  const medianTop = material('#d7c88f');
+  for (const side of [-1, 1]) {
+    box(scene, world, [85, 0.06, 0.12], [side * 47.5, 0.31, 29], medianTop);
+  }
 
   const pavement = box(scene, world, [70, 0.36, 5], [0, 0.02, 3.4], '#9b9587');
   pavement.receiveShadow = true;
+  box(scene, world, [70, 0.3, 4], [0, 0.02, 54], '#9b9587');
   box(scene, world, [70, 0.26, 0.65], [0, -0.04, 0.35], '#716e64', true);
   box(scene, world, [56, 18, 3.5], [0, 9, -11.2], '#d0c8b3', true);
 

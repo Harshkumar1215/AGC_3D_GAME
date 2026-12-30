@@ -33,14 +33,19 @@ export class GameUI {
     this.callbacks.onPauseChange(paused);
   }
 
-  update(position: THREE.Vector3, yaw: number, speed: number, sprinting: boolean, now: number): void {
+  update(position: THREE.Vector3, destination: THREE.Vector3, yaw: number, speed: number, sprinting: boolean, now: number): void {
     const status = document.querySelector<HTMLElement>('#movement-status');
     const meter = document.querySelector<HTMLElement>('#sprint-meter');
+    const distance = document.querySelector<HTMLElement>('#destination-distance');
     if (status) status.textContent = speed < 0.35 ? 'IDLE' : sprinting ? 'SPRINT' : 'WALK';
     if (meter) meter.style.width = `${Math.min(100, speed / 8.3 * 100)}%`;
+    if (distance) {
+      const metres = Math.hypot(position.x - destination.x, position.z - destination.z);
+      distance.textContent = metres <= 2 ? 'REACHED' : `${Math.round(metres)} m`;
+    }
     if (now - this.lastMapUpdate > 90) {
       this.lastMapUpdate = now;
-      this.drawMinimap(position, yaw);
+      this.drawMinimap(position, destination, yaw);
     }
   }
 
@@ -89,7 +94,7 @@ export class GameUI {
     });
   }
 
-  private drawMinimap(position: THREE.Vector3, yaw: number): void {
+  private drawMinimap(position: THREE.Vector3, destination: THREE.Vector3, yaw: number): void {
     const c = this.context;
     const w = this.minimap.width;
     const h = this.minimap.height;
@@ -110,7 +115,8 @@ export class GameUI {
     c.fillRect(0, py(7.7), w, 2);
     c.fillRect(0, py(50), w, 2);
     c.fillStyle = '#b9b29a';
-    c.fillRect(0, py(34), w, 1.6);
+    c.fillRect(0, py(29), w * 0.42, 2);
+    c.fillRect(w * 0.58, py(29), w * 0.42, 2);
     c.fillStyle = '#53714f';
     c.fillRect(px(-28), py(0), px(28) - px(-28), 4);
     c.fillStyle = '#bb9c78';
@@ -122,8 +128,16 @@ export class GameUI {
     for (let x = 10; x < w; x += 23) c.fillRect(x, py(11), 9, 1);
     c.fillStyle = '#d1d1c5';
     c.font = '10px sans-serif';
-    c.fillText('CAMPUS', px(-8), py(-4));
+    c.fillText('AGC', px(-1.5), py(-6.3));
+    c.fillText('CAMPUS', px(-8), py(-1));
     c.fillText('ROAD', px(-2), py(24));
+    c.fillStyle = '#e8b872';
+    c.beginPath();
+    c.arc(px(destination.x), py(destination.z), 5, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#3b3024';
+    c.lineWidth = 1.5;
+    c.stroke();
     const playerX = px(position.x);
     const playerY = py(position.z);
     c.translate(playerX, playerY);

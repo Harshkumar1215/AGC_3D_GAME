@@ -11,6 +11,7 @@ export class Game {
   private readonly root: HTMLElement;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(72, 1, 0.1, 400);
+  private readonly entranceDestination = new THREE.Vector3(0, 0.9, -7);
   private readonly raycaster = new THREE.Raycaster();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;
@@ -45,8 +46,8 @@ export class Game {
 
     this.scene.background = new THREE.Color('#a9b5b7');
     this.scene.fog = new THREE.FogExp2('#a9b5b7', 0.0028);
-    this.camera.position.set(0, 3.2, 25);
-    this.camera.lookAt(0, 1, 18);
+    this.camera.position.set(0, 3.2, 68);
+    this.camera.lookAt(0, 1, 61);
 
     const ambient = new THREE.HemisphereLight('#e7efff', '#777568', 1.55);
     this.scene.add(ambient);
@@ -113,7 +114,14 @@ export class Game {
       this.world.step();
     }
     this.updateCamera(dt);
-    this.ui.update(this.player.position(), this.player.group.rotation.y, this.player.lastSpeed, !this.paused && this.currentSprint, time);
+    this.ui.update(
+      this.player.position(),
+      this.entranceDestination,
+      this.player.group.rotation.y,
+      this.player.lastSpeed,
+      !this.paused && this.currentSprint,
+      time,
+    );
     this.renderer.render(this.scene, this.camera);
   };
 
