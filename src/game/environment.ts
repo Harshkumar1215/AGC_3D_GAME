@@ -1,4 +1,4 @@
-import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain } from './campus.ts';
+import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -264,9 +264,22 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for (let y=0.5;y<10;y+=1)
       block(x,y,z,2.68,0.33,3.28,'#847666');
   }
-  gatePier(0,-10.45);
-  for (const side of [-1,1])
-    block(side*1.15,4.2,-8.78,0.26,8.4,0.18,stone);
+  // Shallow striped plinth, with the same 3.2 m depth as the outer piers.
+  const sandstone = material('#8b6550');
+  block(0,2.56,-10.45,8,5.12,3.2,sandstone,true);
+  block(0,5.28,-10.1,9,0.32,3.9,'#725435');
+  for (let y=0.4;y<5;y+=0.45)
+    block(0,y,-8.84,8,0.035,0.04,slate);
+  block(-2.75,1.75,-8.8,1.3,2.1,0.1,'#d7ccb6',false);
+  block(-2.75,1.75,-8.73,1.15,1.95,0.08,glass);
+  for (const i of [-1,0,1]) {
+    const top = i===0 ? 8.25 : 8.9;
+    const z = i===0 ? -10.29 : -10.45;
+    block(i*2.5,(5.44+top)/2,z,2.34,top-5.44,2.9,sandstone);
+    for(let y=5.8;y<top-0.15;y+=0.9)
+      for(const delta of [0,0.16])
+        block(i*2.5,y+delta,z+1.46,2.35,0.1,0.04,slate);
+  }
   const backing = new THREE.Mesh(new THREE.CylinderGeometry(4.26,4.26,0.4,96),slate);
   backing.rotation.x = Math.PI/2;
   backing.position.set(0,12.6,-8.68);
@@ -427,12 +440,12 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     block(x,0.006+i*0.0005,-d,w,0.022,h,i<9?'#777675':'#baab94');
   for (const [i,[x,d,w,h]] of paths.entries())
     block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
-  for (let d=15;d<202;d+=8)
+  for (let d=15;d<junction-3;d+=8)
     block(-12,0.032,-d,0.14,0.01,3.6,'#fff2ca');
   const [parkX,parkD,parkW,parkH] = parking;
   block(parkX,0.008,-parkD,parkW,0.025,parkH,'#777975');
-  for (let d=167;d<=201;d+=3)
-    for (const x of [-37,-21]) block(x,0.03,-d,6,0.01,0.1,'#fff2ca');
+  for (let d=parkD-8;d<=parkD+8;d+=3)
+    for (const x of [parkX-3.5]) block(x,0.03,-d,6,0.01,0.1,'#fff2ca');
   for (const [x,d] of pentagons) {
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(9,9,0.07,5),material('#b18a64'));
     pad.position.set(x,0,-d);
@@ -446,6 +459,22 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     const flat = x<35 && d>110 || d>=340 || d===294;
     const roof = flat ? concrete : blueRoof;
     block(x,height/2,-d,w,height,h,trim,true);
+    if (name==='1 Law') {
+      // Front wall at 17.55 m, 5.5 m behind the back of the gate at 12.05 m.
+      const front = -d+h/2;
+      block(x,height+0.16,-d,w,0.32,h,stone);
+      for(let y=0.5;y<height;y+=0.48)
+        block(x,y,front+0.008,w,0.018,0.016,'#baaa90');
+      for(const side of [-1,1])
+        block(x+side*7,9,front+0.05,0.44,11,0.1,stone);
+      block(x,3.6,front+0.09,w,0.23,0.18,stone);
+      block(x,1.6,front+0.04,9,3.2,0.08,slate);
+      for(let y=0.12;y<3.2;y+=0.14)
+        block(x,y,front+0.1,9,0.045,0.05,'#aaa79b');
+      for(let j=0;j<4;j++) for(let offset=3;offset<h-1;offset+=4)
+        block(x-w/2-0.04,2+j*3.8,front-offset,0.08,1.8,2.35,glass);
+      continue;
+    }
     block(x,height+0.2,-d,w+0.8,0.4,h+0.8,roof);
     if (!flat) {
       const pitch = Math.min(0.18,3/w);
@@ -456,7 +485,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       for (let offset=-h/2+2;offset<h/2-1;offset+=3.2)
         block(x,height+(flat?0.51:2.15),-d+offset,w*0.78,0.15,2.6,'#293955');
     }
-    if (name==='Engineering' || (d===242 && (x===136 || x===194))) continue;
+    if (name==='Engineering' || (d===fountain[1]+20 && Math.abs(x-fountain[0])===29)) continue;
     for (let level=0;level<floors;level++) {
       const y = level*3.8;
       block(x,y+2.1,-d,w+0.15,1.65,h+0.15,glass);
@@ -467,7 +496,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for (let j=-h/2+1.2;j<h/2-0.6;j+=3.6)
       block(x,height/2,-d+j,w+0.45,height,1.25,trim);
     if (!name) continue;
-    if (x===9 || name==='6 Canteen') {
+    if (x===8 || x===7 || name==='6 Canteen') {
       block(x-w/2-0.3,1.5,-d,0.55,3,3,glass);
       block(x-w/2-1,3.2,-d,2.5,0.22,5,blueRoof);
     }
@@ -537,25 +566,25 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       const y=2+floor*3.8;
       for(let j=0;j<12;j++) {
         for(const face of [-1,1])
-          windowBay(wing+face*5.5,y,-222-j*3.6,face*Math.PI/2);
+          windowBay(wing+face*5.5,y,-fd-j*3.6,face*Math.PI/2);
       }
-      for(const offset of [-3.4,0,3.4]) windowBay(wing+offset,y,-220);
-      for(const offset of [12,15.5,19,22.3]) windowBay(fx+side*offset,y,-240.5);
+      for(const offset of [-3.4,0,3.4]) windowBay(wing+offset,y,2-fd);
+      for(const offset of [12,15.5,19,22.3]) windowBay(fx+side*offset,y,-18.5-fd);
       if(floor>=2)
-        for(const offset of [5.5,8.5]) windowBay(fx+side*offset,y,-240.5);
+        for(const offset of [5.5,8.5]) windowBay(fx+side*offset,y,-18.5-fd);
     }
     for(const offset of [-0.35,0,0.35])
-      facadePanel(wing-side*4.9+offset,7.6,-219.88,0.18,15.2,0.38,ivory);
-    windowBay(fx+side*7.35,3.85,-240.5,0,5.6,7.35);
-    facadePanel(fx+side*7.4,7.6,-239.9,6.2,0.36,1.9,navy);
+      facadePanel(wing-side*4.9+offset,7.6,2.12-fd,0.18,15.2,0.38,ivory);
+    windowBay(fx+side*7.35,3.85,-18.5-fd,0,5.6,7.35);
+    facadePanel(fx+side*7.4,7.6,-17.9-fd,6.2,0.36,1.9,navy);
     // Projecting classroom windows above the recessed ground floor.
     const bx=fx+side*15.5;
-    radial(new THREE.CylinderGeometry(8,8,11.65,64),ivory,9.65,247.25).position.x=bx;
+    radial(new THREE.CylinderGeometry(8,8,11.65,64),ivory,9.65,fd+25.25).position.x=bx;
     for(const a of [-0.43,0,0.43])
       for(const y of [5.8,9.6,13.4])
-        windowBay(bx+8*Math.sin(a),y,-247.25+8*Math.cos(a),a,1.9);
+        windowBay(bx+8*Math.sin(a),y,-25.25-fd+8*Math.cos(a),a,1.9);
   }
-  const plaza=241;
+  const plaza=fd+19;
   radial(new THREE.CylinderGeometry(4.5,4.5,7.7,64),glass,3.85,plaza);
   radial(new THREE.CylinderGeometry(4.5,4.5,7.8,64),ivory,11.6,plaza);
   world.createCollider(RAPIER.ColliderDesc.cylinder(7.75,4.5).setTranslation(fx,7.75,-plaza));
@@ -579,12 +608,12 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   facadePanel(fx,20.52,-plaza,0.055,1.1,0.055,frame);
   // Stone-clad canopy supports and college name fascia.
-  block(fx,3.7,-234.9,9,0.52,5.6,navy);
+  block(fx,3.7,-12.9-fd,9,0.52,5.6,navy);
   for(const side of [-1,1]) {
     const x=fx+side*3.65;
-    block(x,1.74,-232.9,0.92,3.48,0.92,stone,true);
+    block(x,1.74,-10.9-fd,0.92,3.48,0.92,stone,true);
     for(let j=0;j<14;j++) for(let k=0;k<4;k++)
-      block(x-0.34+k*0.225,0.125+j*0.246,-232.42,0.215,0.238,0.05,
+      block(x-0.34+k*0.225,0.125+j*0.246,-10.42-fd,0.215,0.238,0.05,
         ['#786f62','#b5ac97','#d4cbb6','#999489'][(j*7+k*3+j*k)%4]);
   }
   const nameplate=document.createElement('canvas');
@@ -596,7 +625,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const signMap=new THREE.CanvasTexture(nameplate);
   signMap.colorSpace=THREE.SRGBColorSpace;
   const fascia=new THREE.Mesh(new THREE.PlaneGeometry(9,0.7),new THREE.MeshBasicMaterial({map:signMap}));
-  fascia.position.set(fx,3.7,-232.08);
+  fascia.position.set(fx,3.7,-10.08-fd);
   scene.add(fascia);
 
   // Drive, planted island and shallow central pool.
@@ -605,7 +634,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   radial(new THREE.CylinderGeometry(2.65,2.75,0.48,64),material('#a56950'),0.26);
   radial(new THREE.CylinderGeometry(2.4,2.4,0.05,64),material('#579dad',0.13),0.51);
   world.createCollider(RAPIER.ColliderDesc.cylinder(0.25,2.7).setTranslation(fx,0.25,-fd));
-  block(fx,0.14,-230.4,2.5,0.04,11.2,'#b99179');
+  block(fx,0.14,-8.4-fd,2.5,0.04,11.2,'#b99179');
   for(let i=0;i<112;i++) {
     const a=i*Math.PI/56;
     if(Math.cos(a)<-0.98) continue;
@@ -617,16 +646,16 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for(const side of [-1,1]) {
     for(const offset of [-3.5,2.7]) createPalm(fx+side*5.3,-fd+offset,3.3+offset*0.12);
     for(let j=0;j<38;j++) {
-      branch.position.set(fx+side*(11+j*0.31),0.58,-238.35);
+      branch.position.set(fx+side*(11+j*0.31),0.58,-16.35-fd);
       branch.scale.set(0.48,0.58,0.52);
       instances.add(crown,leaves,branch,new THREE.Color('#345c2c'));
     }
   }
-  for (const x of [49,99]) block(x,0.02,-247,0.12,0.025,59,'#efe9cd');
-  for (const d of [218,247,276]) block(74,0.02,-d,50,0.025,0.12,'#efe9cd');
-  for (const d of [219,275]) {
-    for (const x of [70.5,77.5]) block(x,1.2,-d,0.12,2.4,0.12,trim,true);
-    block(74,2.42,-d,7.12,0.12,0.12,trim);
+  for (const x of [39,87]) block(x,0.02,-228,0.12,0.025,56,'#efe9cd');
+  for (const d of [200,228,256]) block(63,0.02,-d,48,0.025,0.12,'#efe9cd');
+  for (const d of [201,255]) {
+    for (const x of [59.5,66.5]) block(x,1.2,-d,0.12,2.4,0.12,trim,true);
+    block(63,2.42,-d,7.12,0.12,0.12,trim);
   }
   instances.flush(scene);
 }

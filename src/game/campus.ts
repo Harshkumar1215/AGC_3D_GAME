@@ -1,51 +1,54 @@
-﻿// Approximate metres, registered to the supplied north-up trace at the GT Road gate.
-// Game +X points west and -Z points south. The trace is not a surveyed parcel.
+// Metres in a north-up plan. X increases west, depth increases south (-Z).
+export const start = 12.05; // rear face of the existing gate
+export const junction = start + 175;
+const upper = start + 79.86;
 export const outline = [
-  [-27,10],[19,10],[19,120],[44,120],[44,195],[99,195],[99,160],[155,160],[155,131],
-  [178,131],[178,143],[192,143],[192,195],[220,195],[220,350],
-  [119,350],[119,385],[40,385],[40,296],[-26,296],[-26,230],
-  [-42,230],[-42,60],[-27,60]
+  [-17,start],[15,start],[15,upper],[1,upper],[1,110],[23,110],
+  [23,161],[49,161],[49,176],[93,176],[93,145],[139,145],
+  [139,131],[155,131],[155,186],[194,186],[194,190],[186,190],[186,313],[88,313],
+  [88,start+344],[34,start+344],[34,258],[-17,258],[-17,198],
+  [-34,198],[-34,110],[-17,110]
 ];
 export type Rect = [number,number,number,number];
 export const roads: Rect[] = [
-  [-12,107,9,198],
-  [63,206,158,8],[109,273,7,134],[42,275,7,134],
-  [76,286,68,6],[76,328,68,6],[127,214,36,6],[166,210,55,6],
-  [112,260,24,6],[148,284,78,6],[152,317,5,66],[208,268,6,139],
-  [162,344,99,5],[130,201,6,10],[-3,219,23,5]
+  [-12,start+87.5,5.87,175],[68,junction,160,7],
+  [148,junction-25,6,50],[99,junction+56,6,112],[18,junction+30,6,60]
 ];
-export const paths: Rect[] = [[12,22,4,28],[4,38,20,4],[-4,119,4,158],[20,158,4,76],[8,157,20,4]];
-export const parking: Rect = [-29,184,23,36];
-export const pentagons = [[8,139],[8,177]];
+export const paths: Rect[] = [
+  [12,13.5,4,6],[4,14.8,20,3.4],[-4,100,4,170],[20,147,3,70],
+  [8,147,20,3],[126,261,54,4],[145,285,4,49],[126,310,54,4],
+  [65,266,68,4],[65,303,68,4],[33,285,4,38],[117,181,4,12],
+  [18,252,22,4],[-18,182,10,3]
+];
+export const parking: Rect = [-25,181,13,18];
+export const pentagons = [[8,132],[8,164]];
 export const lawns: [string,...Rect][] = [
-  ['Park',-29,87,21,48],['Main Ground',74,247,59,65],
-  ['Court',73,313,46,23],['',169,221,32,17],['',177,171,21,40]
+  ['ACET Park',-25,132,16.11,30.46],['Main Ground',63,228,55,61],
+  ['Court',65,286,40,21]
 ];
-// Empty labels extend a named building, leaving the inner courts open.
+export const fountain = [148,junction+13];
+const [fx,fd] = fountain;
 export const buildings: [string,...Rect,number][] = [
-  ['1 Law',9,53,17,24,3],
-  ['2 Powerhouse',9,80,17,21,1],['3 Building',9,109,17,27,3],
-  ['6 Canteen',32,146,18,42,1],['Building',-29,139,22,43,3],
-  ['West hall',134,182,40,31,3],
-  ['Staff residency',-15,255,10,60,3],['',9,255,11,60,3],
-  ['',-3,230,14,10,3],['',-3,280,14,10,3],['',26,245,13,42,3],
-  ['Engineering',165,249,54,17,4],['',194,242,11,44,4],['',136,242,11,44,4],
-  ['',165,269,29,22,4],
-  ['Central Library',177,298,44,13,3],['',177,331,44,13,3],
-  ['',160,315,10,20,3],['',194,315,10,20,3],
-  ['Academic wing',131,312,25,50,4],
-  ['South block',76,340,61,14,3],['',76,367,61,15,3],
-  ['',51,353,11,13,3],['',101,353,11,13,3],
-  ['',74,294,56,8,2]
+  ['1 Law',7,39.71,13,44.32,4],['2 Powerhouse',7,76,13,20,1],
+  ['3 Building',8,117,15,12,3],['6 Canteen',35,171,21,10,1],
+  ['Building',-25,160,13,17,3],['West hall',118,162,35,25,3],
+  ['Staff residency',-11,229,10,50,3],['',7,229,10,50,3],
+  ['',-2,209,9,10,3],['',-2,249,9,10,3],['',28,226,9,39,3],
+  ['Engineering',fx,fd+27,54,17,4],['',fx+29,fd+20,11,44,4],
+  ['',fx-29,fd+20,11,44,4],['',fx,fd+47,29,22,4],
+  ['Central Library',167,271,34,12,3],['',167,303,34,12,3],
+  ['',154,287,8,20,3],['',180,287,8,20,3],
+  ['Academic wing',123,285,28,39,4],
+  ['South block',61,315,50,13,3],['',61,343,50,13,3],
+  ['',41,329,10,15,3],['',81,329,10,15,3],['',65,276,42,10,2]
 ];
 export const trees: [number,number][] = [];
-for(let d=49;d<115;d+=8) trees.push([-19,d]);
-for(let d=120;d<197;d+=9) trees.push([42,d]);
-for(let x=22;x<106;x+=9) trees.push([x,199],[x,212]);
-for(let d=220;d<281;d+=8) trees.push([104,d],[46,d]);
-for(let d=212;d<342;d+=10) trees.push([215,d]);
-for(let x=110;x<158;x+=6) trees.push([x,161]);
-export const fountain = [165,222];
+for(let d=48;d<180;d+=8) trees.push([-16,d],[-7.5,d]);
+for(let d=119;d<170;d+=8) trees.push([22,d]);
+for(let x=26;x<94;x+=9) trees.push([x,181],[x,194]);
+for(let d=204;d<261;d+=8) trees.push([94,d],[34,d]);
+for(let d=201;d<310;d+=10) trees.push([184.9,d]);
+for(let d=140;d<180;d+=8) trees.push([153,d]);
 
 export function mapSvg() {
   const rect = ([x,d,w,h]:Rect,fill:string) =>
@@ -64,15 +67,16 @@ export function mapSvg() {
   ${roads.map(r=>rect(r,'#a69f89')).join('')}
   ${trees.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="2" fill="#254b39"/>').join('')}
   ${buildings.map(([,x,d,w,h],i)=>rect([x,d,w,h],i>=6&&i<=10||i>=20?'#b4a28b':'#497fb2')).join('')}
-  <circle cx="-165" cy="222" r="13" stroke="#c3b9a6" stroke-width="5" fill="#518552"/>
-  <circle cx="-165" cy="222" r="2.65" fill="#8ccdd7"/>
+  <circle cx="${-fx}" cy="${fd}" r="13" stroke="#c3b9a6" stroke-width="5" fill="#518552"/>
+  <circle cx="${-fx}" cy="${fd}" r="2.65" fill="#8ccdd7"/>
   ${rect([0,-29,180,39],'#526161')}
   <g font-size="6.3" font-weight="bold" stroke="#142926" stroke-width="1.6" paint-order="stroke">
   ${[...buildings,...lawns].filter(([name])=>name).map(([name,x,d])=>label(name,x,d)).join('')}
-  ${label('Parking',-29,184)}${label('4',8,139)}${label('5',8,177)}${label('Main gate',0,4)}${label('GT ROAD',35,-30)}${label('HDFC',36,4)}
+  ${label('Parking',-25,181)}${label('4',8,132)}${label('5',8,164)}${label('Main gate',0,4)}${label('GT ROAD',35,-30)}${label('HDFC',36,4)}
   ${label('N ↑',211,32)}</g>
   <path d="M-210 56v4h50v-4" fill="none" stroke="white"/>
   <text x="-185" y="52" font-size="6">50 m</text>
-  <text x="-69" y="406" font-size="6.7">Approximate campus layout · North up</text>
+  <text x="-69" y="390" font-size="6.7">228 m x 344 m | Approximate layout | North up</text>
+  <text x="-69" y="374" font-size="6">Approach 175 m | Cross road 160 m | Branches 50 / 112 / 60 m</text>
   </g></svg>`;
 }
