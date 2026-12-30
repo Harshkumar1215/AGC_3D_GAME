@@ -1,5 +1,8 @@
 // Metres in a north-up plan. X increases west, depth increases south (-Z).
 export const start = 12.05; // rear face of the existing gate
+export const gateSpan = 30;
+export const pierX = gateSpan/2 - 2.68/2;
+const lawLength = 45;
 export const junction = start + 175;
 const upper = start + 79.86;
 export const outline = [
@@ -15,7 +18,7 @@ export const roads: Rect[] = [
   [148,junction-25,6,50],[99,junction+56,6,112],[18,junction+30,6,60]
 ];
 export const paths: Rect[] = [
-  [12,13.5,4,6],[4,14.8,20,3.4],[-4,100,4,170],[20,147,3,70],
+  [9,12,4,6],[3,15,16,3],[-7,99,4,168],[20,147,3,70],
   [8,147,20,3],[126,261,54,4],[145,285,4,49],[126,310,54,4],
   [65,266,68,4],[65,303,68,4],[33,285,4,38],[117,181,4,12],
   [18,252,22,4],[-18,182,10,3]
@@ -29,7 +32,7 @@ export const lawns: [string,...Rect][] = [
 export const fountain = [148,junction+13];
 const [fx,fd] = fountain;
 export const buildings: [string,...Rect,number][] = [
-  ['1 Law',7,39.71,13,44.32,4],['2 Powerhouse',7,76,13,20,1],
+  ['1 Law',7,start+6+lawLength/2,13,lawLength,4],['2 Powerhouse',7,76,13,20,1],
   ['3 Building',8,117,15,12,3],['6 Canteen',35,171,21,10,1],
   ['Building',-25,160,13,17,3],['West hall',118,162,35,25,3],
   ['Staff residency',-11,229,10,50,3],['',7,229,10,50,3],
@@ -43,7 +46,7 @@ export const buildings: [string,...Rect,number][] = [
   ['',41,329,10,15,3],['',81,329,10,15,3],['',65,276,42,10,2]
 ];
 export const trees: [number,number][] = [];
-for(let d=48;d<180;d+=8) trees.push([-16,d],[-7.5,d]);
+for(let d=48;d<180;d+=8) trees.push([-16,d]);
 for(let d=119;d<170;d+=8) trees.push([22,d]);
 for(let x=26;x<94;x+=9) trees.push([x,181],[x,194]);
 for(let d=204;d<261;d+=8) trees.push([94,d],[34,d]);
@@ -61,6 +64,7 @@ export function mapSvg() {
   <text x="-69" y="-76" font-size="11" font-weight="bold">AGC  /  CAMPUS MAP</text>
   <polygon points="${outline.map(([x,d])=>-x+','+d).join(' ')}" fill="#365149" stroke="#ff8a36" stroke-width="2"/>
   ${lawns.map(([,x,d,w,h])=>rect([x,d,w,h],'#578452')).join('')}
+  ${rect([0,10,gateSpan,1],'#f4be78')}
   ${rect(parking,'#777777')}
   ${paths.map(r=>rect(r,'#ebcf99')).join('')}
   ${pentagons.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="9" fill="#987450"/>').join('')}

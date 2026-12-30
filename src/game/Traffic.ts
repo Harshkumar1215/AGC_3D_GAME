@@ -1,3 +1,4 @@
+import type { RoadAudio } from './RoadAudio';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -67,11 +68,12 @@ function vehicleModel(kind: number) {
 }
 
 type Car = {
-  s:number; speed:number; half:number; y:number; body:RAPIER.RigidBody;
+  warned:boolean; s:number; speed:number; half:number; y:number; body:RAPIER.RigidBody;
   index:number; meshes:THREE.InstancedMesh[];
 };
 
 export class Traffic {
+  private cooldown = 0;
   private time = 0;
   private readonly lamps = ['#ff2715','#ffb000','#00fa70'].map(color =>
     new THREE.MeshBasicMaterial({color,toneMapped:false}));
@@ -143,14 +145,16 @@ export class Traffic {
         const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(direction*s,y,z));
         world.createCollider(RAPIER.ColliderDesc.cuboid(model.length/2,y,0.94),body);
         model.meshes[0].setColorAt(index,new THREE.Color(paint[(i+lane*2)%paint.length]));
-        cars.push({s,speed:0,half:model.length/2,y,body,index,meshes:model.meshes});
+        cars.push({warned:false,s,speed:0,half:model.length/2,y,body,index,meshes:model.meshes});
       }
       this.lanes.push({direction,z,cars,limit:[8,11,10,8][lane]});
     });
     this.update(0,new THREE.Vector3());
   }
 
-  update(dt:number,player:THREE.Vector3) {
+  update(dt:number,player:THREE.Vector3,sound?:RoadAudio,yaw=0) {
+    this.cooldown=Math.max(0,this.cooldown-dt);
+    let activity=0;
     this.time = (this.time+dt)%21;
     const phase = this.time<7 ? 0 : this.time<18 ? 2 : 1;
     this.lamps.forEach((m,i)=>m.color.set(['#ff2715','#ffb000','#00fa70'][i]).multiplyScalar(i===phase?3:0.035));
@@ -163,12 +167,24 @@ export class Traffic {
         if (line>=-0.001 && (phase===0 || (phase===1 && line+0.001>=car.speed**2/10)))
           gap = Math.min(gap,line);
         const pedestrian = direction*player.x-front;
-        if (Math.abs(player.z-z)<1.9 && pedestrian>=0) gap=Math.min(gap,pedestrian-1.4);
+        const lateral=Math.abs(player.z-z);
+        if (lateral>2.3 || pedestrian<0 || pedestrian>22) car.warned=false;
+        if (lateral<1.9 && pedestrian>=0 && pedestrian-1.4<gap) {
+          // Only the approaching driver whose path is blocked may warn once.
+          if (!car.warned && this.cooldown===0 && pedestrian<Math.max(4,car.speed*1.55)
+              && (car.speed>0.5 || gap>2)) {
+            sound?.honk(direction*front-player.x,z-player.z,yaw);
+            car.warned=true;
+            this.cooldown=1.8;
+          }
+          gap=Math.min(gap,pedestrian-1.4);
+        }
         const target = Math.min(limit,Math.sqrt(9*Math.max(0,gap)));
         car.speed = Math.max(car.speed-5*dt,Math.min(target,car.speed+3*dt));
         const s = car.s+Math.max(0,Math.min(gap,car.speed*dt));
         car.s = wrap(s);
         const x = direction*car.s;
+        activity+=car.speed/limit/(1+((x-player.x)**2+(z-player.z)**2)/125);
         // Teleport at the loop boundary without sweeping across the whole road.
         if (s>=loop/2) car.body.setTranslation({x,y:car.y,z},true);
         car.body.setNextKinematicTranslation({x,y:car.y,z});
@@ -181,7 +197,6 @@ export class Traffic {
         }
       });
     }
+    sound?.update(player.z,Math.min(1,activity/2));
   }
 }
-
-

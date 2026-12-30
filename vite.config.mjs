@@ -22,6 +22,7 @@ export default defineConfig({
     writeBundle() {
       mkdirSync('play', { recursive: true });
       cpSync('dist/play', 'play', { recursive: true });
+      cpSync('public/audio', 'dist/public/audio', { recursive: true });
       cpSync('public/surfaces', 'dist/public/surfaces', { recursive: true });
     },
   }],

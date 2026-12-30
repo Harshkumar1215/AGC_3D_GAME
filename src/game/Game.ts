@@ -1,3 +1,4 @@
+import { RoadAudio } from './RoadAudio';
 import { dustCloud } from './Nature';
 import { Traffic } from './Traffic';
 import { CameraEffects } from './CameraEffects';
@@ -24,11 +25,12 @@ export class Game {
   private readonly scene = new THREE.Scene();
   private readonly dust = dustCloud(this.scene);
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
-  private readonly entranceDestination = new THREE.Vector3(-12, 0.9, -8.4);
+  private readonly entranceDestination = new THREE.Vector3(-9, 0.9, -8.4);
   private readonly raycaster = new THREE.Raycaster();
   private readonly effects = new CameraEffects();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;
+  private readonly sound = new RoadAudio();
   private traffic!: Traffic;
   private player!: PlayerController;
   private input!: InputManager;
@@ -111,7 +113,7 @@ export class Game {
     );
     this.input = new InputManager(this.renderer.domElement);
     this.ui = new GameUI({
-      onPauseChange: (paused) => { this.paused = paused; if (paused && document.pointerLockElement) document.exitPointerLock(); },
+      onPauseChange: (paused) => { this.paused = paused; this.sound.pause(paused); if (paused && document.pointerLockElement) document.exitPointerLock(); },
       onQualityChange: (preset) => this.applyQuality(preset),
       onSensitivityChange: (sensitivity) => { this.input.sensitivity = sensitivity; },
       onCameraReset: () => {
@@ -172,7 +174,7 @@ export class Game {
       const movement = this.input.movement();
       this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
       this.player.update(dt, movement, this.cameraYaw);
-      this.traffic.update(dt, this.player.position());
+      this.traffic.update(dt, this.player.position(), this.sound, this.cameraYaw);
       this.world.timestep = dt;
       this.world.step();
     }

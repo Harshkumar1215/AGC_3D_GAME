@@ -5,6 +5,7 @@ type MovementInput = { x: number; y: number; sprint: boolean; jump: boolean };
 
 export class PlayerController {
   readonly group = new THREE.Group();
+  private readonly world: RAPIER.World;
   private readonly body: RAPIER.RigidBody;
   private readonly scene: THREE.Scene;
   private yaw = 0;
@@ -16,6 +17,7 @@ export class PlayerController {
   lastSpeed = 0;
 
   constructor(world: RAPIER.World, scene: THREE.Scene) {
+    this.world = world;
     this.scene = scene;
     const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(2, 1.05, 37)
@@ -40,7 +42,10 @@ export class PlayerController {
     this.velocity.set(currentVelocity.x, currentVelocity.y, currentVelocity.z);
     this.velocity.x += (direction.x * speed - this.velocity.x) * response;
     this.velocity.z += (direction.z * speed - this.velocity.z) * response;
-    this.grounded = this.body.translation().y <= 1.12 && Math.abs(currentVelocity.y) < 0.55;
+    this.grounded = Math.abs(currentVelocity.y) < 0.55 && !!this.world.castRay(
+      new RAPIER.Ray(this.body.translation(), {x:0,y:-1,z:0}), 0.98, true,
+      undefined, undefined, undefined, this.body
+    );
     if (input.jump && this.grounded) this.velocity.y = 5.4;
     this.body.setLinvel({ x: this.velocity.x, y: this.velocity.y, z: this.velocity.z }, true);
     this.lastSpeed = Math.hypot(this.velocity.x, this.velocity.z);

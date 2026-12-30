@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, junction } from './campus.ts';
+import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -316,13 +316,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   createSign(scene);
   for (const side of [-1,1]) {
-    const x = side * 18;
+    const x = side * pierX;
     gatePier(x,-10);
     block(x-side*1.15,5,-8.3,0.32,10,0.3,stone);
     for (const [y,h,finish] of [[11,1.65,stone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
-      block(side*10,y,-9.6,16.5,h,2,finish,false,-side*0.19);
-    block(side*54.5,2.3,-10,71,4.6,1,'#978772',true);
-    block(side*54.5,4.65,-10,71,0.2,1.3,slate);
+      block(side*7.85,y,-9.6,12.25,h,2,finish,false,-side*0.25);
+    block(side*52.4,2.3,-10,75.2,4.6,1,'#978772',true);
+    block(side*52.4,4.65,-10,75.2,0.2,1.3,slate);
     for (let i=0;i<10;i++)
       createPalm(side*(21+i*6),-13-(i%3),7+i%5);
   }
@@ -432,7 +432,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   block(0,3,72,188,6,2,slate,true);
   // Return each boundary wall into the back of its gate pillar.
   for (const [wallX,depth] of outline.slice(0,2)) {
-    const pillarX = Math.sign(wallX)*18;
+    const pillarX = Math.sign(wallX)*pierX;
     const join = 11.4;
     block(wallX,1.45,-(depth+join)/2,0.45,2.9,depth-join+0.45,'#ab9278',true);
     block((wallX+pillarX)/2,1.45,-join,Math.abs(pillarX-wallX)+0.45,2.9,0.45,'#ab9278',true);
@@ -453,8 +453,33 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     block(x,-0.03,-d,w,0.08,h,'#638647');
   for (const [i,[x,d,w,h]] of roads.entries())
     block(x,0.006+i*0.0005,-d,w,0.022,h,i<9?'#777675':'#baab94');
-  for (const [i,[x,d,w,h]] of paths.entries())
-    block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
+  for (const [i,[x,d,w,h]] of paths.entries()) {
+    if (i!==2) {
+      block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
+      continue;
+    }
+    // Raised entrance sidewalk with matching ramp surfaces and physics.
+    const top=1.017, run=6, half=w/2;
+    block(x,top/2,-d,w,top,h-2*run,'#cfb48c',true);
+    for(const side of [-1,1]) {
+      const baseZ=-d+side*h/2;
+      const points=new Float32Array([
+        -half,0,0, half,0,0, -half,0,-side*run, half,0,-side*run,
+        -half,top,-side*run, half,top,-side*run
+      ]);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(points,3));
+      geo.setIndex([0,1,5,0,5,4,0,4,2,1,3,5,2,4,5,2,5,3]);
+      const rampMat=material('#cfb48c');
+      rampMat.side=THREE.DoubleSide;
+      const ramp=new THREE.Mesh(geo.toNonIndexed(),rampMat);
+      ramp.geometry.computeVertexNormals();
+      ramp.position.set(x,0,baseZ);
+      ramp.receiveShadow=true;
+      scene.add(ramp);
+      world.createCollider(RAPIER.ColliderDesc.convexHull(points)!.setTranslation(x,0,baseZ));
+    }
+  }
   for (let d=15;d<junction-3;d+=8)
     block(-12,0.032,-d,0.14,0.01,3.6,'#fff2ca');
   const [parkX,parkD,parkW,parkH] = parking;
@@ -475,7 +500,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     const roof = flat ? concrete : blueRoof;
     block(x,height/2,-d,w,height,h,trim,true);
     if (name==='1 Law') {
-      // Front wall at 17.55 m, 5.5 m behind the back of the gate at 12.05 m.
+      // Front wall at 18.05 m, 6 m behind the back of the gate at 12.05 m.
       const front = -d+h/2;
       block(x,height+0.16,-d,w,0.32,h,stone);
       for(let y=0.5;y<height;y+=0.48)
