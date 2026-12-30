@@ -454,7 +454,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for (let j=-h/2;j<=h/2;j+=3.6)
       block(x,height/2,-d+j,w+0.45,height,1.25,trim);
     if (!name) continue;
-    const front = -d+h/2 - (name==='Engineering' ? -5.8 : 0);
+    const front = name==='Engineering' ? -235 : -d+h/2;
     block(x,1.55,front+0.18,4,3.1,0.46,glass);
     block(x,3.3,front+1,8,0.3,2.5,blueRoof);
     const canvas = document.createElement('canvas');
@@ -523,7 +523,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const d of [218,247,276]) block(74,0.02,-d,50,0.025,0.12,'#efe9cd');
   for (const d of [219,275]) {
     for (const x of [70.5,77.5]) block(x,1.2,-d,0.12,2.4,0.12,trim,true);
-    block(74,2.42,-d,7.12,0.12,trim);
+    block(74,2.42,-d,7.12,0.12,0.12,trim);
   }
   instances.flush(scene);
 }
+
