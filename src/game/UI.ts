@@ -58,13 +58,13 @@ export class GameUI {
     this.callbacks.onPauseChange(paused);
   }
 
-  update(position: THREE.Vector3, destination: THREE.Vector3, yaw: number, speed: number, sprinting: boolean, now: number): void {
+  update(position: THREE.Vector3, destination: THREE.Vector3, yaw: number, speed: number, sprinting: boolean, flying: boolean, now: number): void {
     this.marker.setAttribute('cx', String(-position.x));
     this.marker.setAttribute('cy', String(-position.z));
     const status = document.querySelector<HTMLElement>('#movement-status');
     const meter = document.querySelector<HTMLElement>('#sprint-meter');
     const distance = document.querySelector<HTMLElement>('#destination-distance');
-    if (status) status.textContent = speed < 0.35 ? 'IDLE' : sprinting ? 'SPRINT' : 'WALK';
+    if (status) status.textContent = flying ? 'FLY' : speed < 0.35 ? 'IDLE' : sprinting ? 'SPRINT' : 'WALK';
     if (meter) meter.style.width = `${Math.min(100, speed / 8.3 * 100)}%`;
     if (distance) {
       const title = document.querySelector('#objective-title');

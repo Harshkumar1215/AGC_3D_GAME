@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-type MovementInput = { x: number; y: number; sprint: boolean; jump: boolean };
+type MovementInput = { x: number; y: number; lift: number; sprint: boolean; jump: boolean };
 
 export class PlayerController {
   readonly group = new THREE.Group();
@@ -10,6 +10,7 @@ export class PlayerController {
   private readonly scene: THREE.Scene;
   private yaw = 0;
   private walkCycle = 0;
+  flying = false;
   private grounded = false;
   private readonly legs: THREE.Group[] = [];
   private readonly arms: THREE.Group[] = [];
@@ -42,11 +43,18 @@ export class PlayerController {
     this.velocity.set(currentVelocity.x, currentVelocity.y, currentVelocity.z);
     this.velocity.x += (direction.x * speed - this.velocity.x) * response;
     this.velocity.z += (direction.z * speed - this.velocity.z) * response;
-    this.grounded = Math.abs(currentVelocity.y) < 0.55 && !!this.world.castRay(
+    const nearFloor = !!this.world.castRay(
       new RAPIER.Ray(this.body.translation(), {x:0,y:-1,z:0}), 0.98, true,
       undefined, undefined, undefined, this.body
     );
-    if (input.jump && this.grounded) this.velocity.y = 5.4;
+    this.grounded = nearFloor && Math.abs(currentVelocity.y) < 0.55;
+    const flying = input.lift > 0 || (this.flying && !(input.lift < 0 && nearFloor));
+    if (flying !== this.flying) {
+      this.flying = flying;
+      this.body.setGravityScale(flying ? 0 : 1, true);
+    }
+    if (flying) this.velocity.y = input.lift * 6;
+    else if (input.jump && this.grounded) this.velocity.y = 5.4;
     this.body.setLinvel({ x: this.velocity.x, y: this.velocity.y, z: this.velocity.z }, true);
     this.lastSpeed = Math.hypot(this.velocity.x, this.velocity.z);
 
@@ -57,8 +65,8 @@ export class PlayerController {
     const position = this.body.translation();
     this.group.position.set(position.x, position.y, position.z);
     this.group.rotation.y = this.yaw;
-    this.animate(dt, this.lastSpeed, running);
-    if (this.lastSpeed > 0.5) this.group.position.y += Math.abs(Math.sin(this.walkCycle * 2)) * 0.025;
+    this.animate(dt, this.flying ? 0 : this.lastSpeed, running);
+    if (!this.flying && this.lastSpeed > 0.5) this.group.position.y += Math.abs(Math.sin(this.walkCycle * 2)) * 0.025;
   }
 
   position(): THREE.Vector3 {

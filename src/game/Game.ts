@@ -192,6 +192,7 @@ export class Game {
       this.cameraYaw,
       this.player.lastSpeed,
       !this.paused && this.currentSprint,
+      this.player.flying,
       time,
     );
     this.dust(this.paused ? 0 : dt,this.camera,this.quality !== 'low');

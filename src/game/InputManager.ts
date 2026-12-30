@@ -3,6 +3,7 @@ export class InputManager {
   private joystickX = 0;
   private joystickY = 0;
   private autoRun = false;
+  private readonly flightTouches = new Map<number, number>();
   private jumpQueued = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
@@ -34,7 +35,20 @@ export class InputManager {
       this.keys.add(event.code);
     });
     window.addEventListener('keyup', (event) => this.keys.delete(event.code));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.flightTouches.clear();
+    });
+    for (const direction of [1, -1]) {
+      const button = document.getElementById(direction > 0 ? 'fly-up' : 'fly-down');
+      if (!button) continue;
+      button.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        this.flightTouches.set(event.pointerId, direction);
+      });
+      button.addEventListener('lostpointercapture', event => this.flightTouches.delete(event.pointerId));
+    }
     canvas.addEventListener('click', () => {
       if (!this.isTouchDevice() && document.pointerLockElement !== canvas) void canvas.requestPointerLock();
     });
@@ -93,9 +107,11 @@ export class InputManager {
     return delta;
   }
 
-  movement(): { x: number; y: number; sprint: boolean; jump: boolean } {
+  movement(): { x: number; y: number; lift: number; sprint: boolean; jump: boolean } {
     let x = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
-    let y = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
+    let y = Number(this.keys.has('KeyW')) - Number(this.keys.has('KeyS'));
+    let lift = Number(this.keys.has('ArrowUp')) - Number(this.keys.has('ArrowDown'));
+    for (const direction of this.flightTouches.values()) lift += direction;
     x += this.joystickX;
     y += this.joystickY;
     // Manual steering overrides forward motion until the stick or keys are released.
@@ -104,7 +120,7 @@ export class InputManager {
     if (length > 1) { x /= length; y /= length; }
     const jump = this.jumpQueued || this.keys.has('Space');
     this.jumpQueued = false;
-    return { x, y, sprint: this.autoRun, jump };
+    return { x, y, lift: Math.sign(lift), sprint: this.autoRun, jump };
   }
 
   isPausePressed(): boolean {
