@@ -458,6 +458,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       for (let offset=-h/2+2;offset<h/2-1;offset+=3.2)
         block(x,height+(flat?0.51:2.15),-d+offset,w*0.78,0.15,2.6,'#293955');
     }
+    if (name==='Engineering' || (d===242 && (x===136 || x===194))) continue;
     for (let level=0;level<floors;level++) {
       const y = level*3.8;
       block(x,y+2.1,-d,w+0.15,1.65,h+0.15,glass);
@@ -472,7 +473,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       block(x-w/2-0.3,1.5,-d,0.55,3,3,glass);
       block(x-w/2-1,3.2,-d,2.5,0.22,5,blueRoof);
     }
-    const front = name==='Engineering' ? -235 : -d+h/2;
+    const front = -d+h/2;
     block(x,1.55,front+0.18,4,3.1,0.46,glass);
     block(x,3.3,front+1,8,0.3,2.5,blueRoof);
     const canvas = document.createElement('canvas');
@@ -509,33 +510,119 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     scene.add(mesh);
     return mesh;
   };
-  radial(new THREE.RingGeometry(9,16,80),material('#afaa9b'),0.058).rotation.x=-Math.PI/2;
-  radial(new THREE.CylinderGeometry(5,5.3,0.6,64),trim,0.3);
-  radial(new THREE.CylinderGeometry(4.65,4.65,0.06,64),material('#388d9e',0.12),0.62);
-  radial(new THREE.CylinderGeometry(0.22,0.48,2.6,16),trim,1.7);
-  radial(new THREE.CylinderGeometry(1.35,0.4,0.5,32),trim,2.6);
-  world.createCollider(RAPIER.ColliderDesc.cylinder(0.4,5.2).setTranslation(fx,0.4,-fd));
-  const white = material('#f1efe7');
-  const cobalt = material('#2053a1',0.37,0.19);
-  const plaza = 241;
-  radial(new THREE.CylinderGeometry(6,6,12.4,48),glass,6.2,plaza);
-  world.createCollider(RAPIER.ColliderDesc.cylinder(6.2,6).setTranslation(fx,6.2,-plaza));
-  for (const y of [0.2,4,7.9,11.8,12.45])
-    radial(new THREE.CylinderGeometry(6.35,6.35,0.32,48),white,y,plaza);
-  for (let i=-5;i<=5;i++) {
-    const angle=i*Math.PI/10;
-    if (i!==0) block(fx+6*Math.sin(angle),6,-plaza+6*Math.cos(angle),0.36,12,0.36,white);
+  // Four-storey entrance with a double-height glazed lobby and rounded bays.
+  const navy = material('#192c46',0.4,0.18);
+  const ivory = material('#eeeae0');
+  const frame = material('#586371');
+  const unit = new THREE.BoxGeometry();
+  const part = new THREE.Object3D();
+  function panel(x:number,y:number,z:number,w:number,h:number,t:number,finish:THREE.Material,yaw=0) {
+    part.position.set(x,y,z);
+    part.scale.set(w,h,t);
+    part.rotation.y=yaw;
+    instances.add(unit,finish,part);
   }
-  for (let i=0;i<24;i++) {
-    const dome = new THREE.SphereGeometry(6.2,5,16,i*Math.PI/12,Math.PI/12,0,Math.PI/2);
-    radial(dome,i%2 ? cobalt : white,12.55,plaza).scale.y=0.8;
+  function windowBay(x:number,y:number,z:number,angle=0,width=1.84,height=2.05) {
+    const tall = height>4;
+    const bar = (u:number,v:number,w:number,h:number,depth:number,mat:THREE.Material) =>
+      panel(x+u*Math.cos(angle)+depth*Math.sin(angle),y+v,z-u*Math.sin(angle)+depth*Math.cos(angle),w,h,0.065,mat,angle);
+    bar(0,0,width,height,0.05,glass);
+    const count = tall ? 5 : 3;
+    for(let j=0;j<=count;j++) bar(width*(j/count-0.5),0,0.055,height,0.10,frame);
+    for(let j=0;j<(tall?12:1);j++) bar(0,tall ? -height/2+j*height/12 : 0.47,width,0.06,0.11,frame);
+    panel(x,y+height/2+0.07,z,width+0.34,0.14,0.56,ivory,angle);
+    panel(x,y-height/2,z,width+0.16,0.09,0.35,ivory,angle);
   }
-  radial(new THREE.SphereGeometry(0.36),cobalt,17.65,plaza);
-  for (let i=0;i<28;i++) {
-    const angle = i*Math.PI/14;
-    branch.position.set(fx+7.7*Math.sin(angle),0.54,-fd+7.7*Math.cos(angle));
-    branch.scale.set(0.86,0.76,0.86);
-    instances.add(crown,leaves,branch,new THREE.Color('#3f6c34'));
+  for(const side of [-1,1]) {
+    const wing=fx+side*29;
+    for(let floor=0;floor<4;floor++) {
+      const y=2+floor*3.8;
+      for(let j=0;j<12;j++) {
+        for(const face of [-1,1])
+          windowBay(wing+face*5.5,y,-222-j*3.6,face*Math.PI/2);
+      }
+      for(const offset of [-3.4,0,3.4]) windowBay(wing+offset,y,-220);
+      for(const offset of [12,15.5,19,22.3]) windowBay(fx+side*offset,y,-240.5);
+      if(floor>=2)
+        for(const offset of [5.5,8.5]) windowBay(fx+side*offset,y,-240.5);
+    }
+    for(const offset of [-0.35,0,0.35])
+      panel(wing-side*4.9+offset,7.6,-219.88,0.18,15.2,0.38,ivory);
+    windowBay(fx+side*7.35,3.85,-240.5,0,5.6,7.35);
+    panel(fx+side*7.4,7.6,-239.9,6.2,0.36,1.9,navy);
+    // Projecting classroom windows above the recessed ground floor.
+    const bx=fx+side*15.5;
+    radial(new THREE.CylinderGeometry(8,8,11.65,64),ivory,9.65,247.25).position.x=bx;
+    for(const a of [-0.43,0,0.43])
+      for(const y of [5.8,9.6,13.4])
+        windowBay(bx+8*Math.sin(a),y,-247.25+8*Math.cos(a),a,1.9);
+  }
+  const plaza=241;
+  radial(new THREE.CylinderGeometry(4.5,4.5,7.7,64),glass,3.85,plaza);
+  radial(new THREE.CylinderGeometry(4.5,4.5,7.8,64),ivory,11.6,plaza);
+  world.createCollider(RAPIER.ColliderDesc.cylinder(7.75,4.5).setTranslation(fx,7.75,-plaza));
+  for(let i=-3;i<=3;i++) {
+    const a=i*Math.PI/7;
+    const x=fx+4.5*Math.sin(a), z=-plaza+4.5*Math.cos(a);
+    windowBay(x,3.8,z,a,1.94,7.4);
+    for(const y of [9.6,13.4]) windowBay(x,y,z,a,1.35);
+    const edge=a+Math.PI/14;
+    panel(fx+4.53*Math.sin(edge),7.7,-plaza+4.53*Math.cos(edge),0.27,15.4,0.35,ivory,edge);
+  }
+  radial(new THREE.CylinderGeometry(5,5,0.36,64),navy,7.6,plaza);
+  radial(new THREE.CylinderGeometry(4.75,4.75,0.95,64),ivory,15.05,plaza);
+  const stripe = new THREE.SphereGeometry(4.48,12,24,0,Math.PI/8,0,Math.PI/2);
+  const blue = material('#2889bf',0.45,0.2);
+  for(let i=0;i<16;i++) {
+    part.position.set(fx,15.5,-plaza);
+    part.scale.set(1,1.04,1);
+    part.rotation.y=(i+0.5)*Math.PI/8;
+    instances.add(stripe,i%2?blue:ivory,part);
+  }
+  panel(fx,20.52,-plaza,0.055,1.1,0.055,frame);
+  // Stone-clad canopy supports and college name fascia.
+  block(fx,3.7,-234.9,9,0.52,5.6,navy);
+  for(const side of [-1,1]) {
+    const x=fx+side*3.65;
+    block(x,1.74,-232.9,0.92,3.48,0.92,stone,true);
+    for(let j=0;j<14;j++) for(let k=0;k<4;k++)
+      block(x-0.34+k*0.225,0.125+j*0.246,-232.42,0.215,0.238,0.05,
+        ['#786f62','#b5ac97','#d4cbb6','#999489'][(j*7+k*3+j*k)%4]);
+  }
+  const nameplate=document.createElement('canvas');
+  nameplate.width=1536; nameplate.height=120;
+  const ink=nameplate.getContext('2d')!;
+  ink.fillStyle='#19273a'; ink.fillRect(0,0,1536,120);
+  ink.fillStyle='#f5e8c7'; ink.font='bold 78px Arial'; ink.textAlign='center';
+  ink.fillText('AMRITSAR COLLEGE OF ENGG. & TECHNOLOGY',768,87,1480);
+  const signMap=new THREE.CanvasTexture(nameplate);
+  signMap.colorSpace=THREE.SRGBColorSpace;
+  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(9,0.7),new THREE.MeshBasicMaterial({map:signMap}));
+  fascia.position.set(fx,3.7,-232.08);
+  scene.add(fascia);
+
+  // Drive, planted island and shallow central pool.
+  radial(new THREE.RingGeometry(8.8,16,96),material('#b8b2a3'),0.058).rotation.x=-Math.PI/2;
+  radial(new THREE.CylinderGeometry(8.8,8.8,0.14,96),material('#628043'),0.07);
+  radial(new THREE.CylinderGeometry(2.65,2.75,0.48,64),material('#a56950'),0.26);
+  radial(new THREE.CylinderGeometry(2.4,2.4,0.05,64),material('#579dad',0.13),0.51);
+  world.createCollider(RAPIER.ColliderDesc.cylinder(0.25,2.7).setTranslation(fx,0.25,-fd));
+  block(fx,0.14,-230.4,2.5,0.04,11.2,'#b99179');
+  for(let i=0;i<112;i++) {
+    const a=i*Math.PI/56;
+    if(Math.cos(a)<-0.98) continue;
+    panel(fx+8.8*Math.sin(a),0.13,-fd+8.8*Math.cos(a),0.5,0.22,0.22,i%2?ivory:navy,a);
+    branch.position.set(fx+8.25*Math.sin(a),0.39,-fd+8.25*Math.cos(a));
+    branch.scale.set(0.42,0.34,0.44);
+    instances.add(crown,leaves,branch,new THREE.Color(i%5?'#436223':'#ad4553'));
+  }
+  for(const side of [-1,1]) {
+    for(const offset of [-3.5,2.7]) createPalm(fx+side*5.3,-fd+offset,3.3+offset*0.12);
+    for(let j=0;j<38;j++) {
+      branch.position.set(fx+side*(11+j*0.31),0.58,-238.35);
+      branch.scale.set(0.48,0.58,0.52);
+      instances.add(crown,leaves,branch,new THREE.Color('#345c2c'));
+    }
   }
   for (const x of [49,99]) block(x,0.02,-247,0.12,0.025,59,'#efe9cd');
   for (const d of [218,247,276]) block(74,0.02,-d,50,0.025,0.12,'#efe9cd');
