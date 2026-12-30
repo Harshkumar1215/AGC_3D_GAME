@@ -22,7 +22,7 @@ export class Game {
   private readonly root: HTMLElement;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
-  private readonly entranceDestination = new THREE.Vector3(13, 0.9, -8.4);
+  private readonly entranceDestination = new THREE.Vector3(-12, 0.9, -8.4);
   private readonly raycaster = new THREE.Raycaster();
   private readonly effects = new CameraEffects();
   private renderer!: THREE.WebGLRenderer;

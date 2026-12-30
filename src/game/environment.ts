@@ -1,4 +1,4 @@
-import { buildings, roads, lawns, outline, trees, fountain } from './campus.ts';
+import { buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -427,6 +427,20 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     block(x,-0.03,-d,w,0.08,h,'#638647');
   for (const [i,[x,d,w,h]] of roads.entries())
     block(x,0.006+i*0.0005,-d,w,0.022,h,i<9?'#777675':'#baab94');
+  for (const [i,[x,d,w,h]] of paths.entries())
+    block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
+  for (let d=15;d<202;d+=8)
+    block(-12,0.032,-d,0.14,0.01,3.6,'#fff2ca');
+  const [parkX,parkD,parkW,parkH] = parking;
+  block(parkX,0.008,-parkD,parkW,0.025,parkH,'#777975');
+  for (let d=167;d<=201;d+=3)
+    for (const x of [-37,-21]) block(x,0.03,-d,6,0.01,0.1,'#fff2ca');
+  for (const [x,d] of pentagons) {
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(9,9,0.07,5),material('#b18a64'));
+    pad.position.set(x,0,-d);
+    scene.add(pad);
+    for (const offset of [-5,5]) block(x,0.32,-d+offset,4,0.6,0.8,'#805a41',true);
+  }
   const trim = material('#edece4');
   const blueRoof = material('#3c7ec2',0.48,0.16);
   for (const [name,x,d,w,h,floors] of buildings.slice(1)) {
@@ -454,6 +468,10 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for (let j=-h/2+1.2;j<h/2-0.6;j+=3.6)
       block(x,height/2,-d+j,w+0.45,height,1.25,trim);
     if (!name) continue;
+    if (x===9 || name==='6 Canteen') {
+      block(x-w/2-0.3,1.5,-d,0.55,3,3,glass);
+      block(x-w/2-1,3.2,-d,2.5,0.22,5,blueRoof);
+    }
     const front = name==='Engineering' ? -235 : -d+h/2;
     block(x,1.55,front+0.18,4,3.1,0.46,glass);
     block(x,3.3,front+1,8,0.3,2.5,blueRoof);

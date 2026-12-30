@@ -1,4 +1,4 @@
-import { mapSvg, buildings, lawns, roads } from './campus.ts';
+import { mapSvg, buildings, lawns, roads, paths, parking, pentagons } from './campus.ts';
 import * as THREE from 'three';
 
 type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
@@ -165,7 +165,15 @@ export class GameUI {
       c.fillRect(px(x-width/2),py(-d-depth/2),width*1.28,depth*1.28);
     }
     c.fillStyle = '#78786e';
-    for (const [x,d,width,depth] of roads)
+    for (const [x,d,width,depth] of [...roads,parking])
+      c.fillRect(px(x-width/2),py(-d-depth/2),width*1.28,depth*1.28);
+    c.fillStyle='#d5b883';
+    for (const [x,d] of pentagons) {
+      c.beginPath();
+      c.arc(px(x),py(-d),10,0,Math.PI*2);
+      c.fill();
+    }
+    for (const [x,d,width,depth] of paths)
       c.fillRect(px(x-width/2),py(-d-depth/2),width*1.28,depth*1.28);
     c.fillStyle = '#b48a68';
     for (const [,x,d,width,depth] of buildings)
