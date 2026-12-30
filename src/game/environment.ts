@@ -343,11 +343,12 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   // Partly retracted grille leaves leave both routes through the arch open.
   for (const side of [-1,1]) {
-    const gx=side*5.4;
-    world.createCollider(RAPIER.ColliderDesc.cuboid(1.4,1.55,0.06).setTranslation(gx,1.55,-9));
-    for(let i=0;i<=5;i++) block(side*(4+i*0.56),1.57,-9,0.046,2.94,0.08,steelGate);
-    for(let i=0;i<=15;i++) block(gx,0.12+i*0.193,-9,2.84,0.037,0.07,steelGate);
-    for(const y of [0.14,2.22,3.03]) block(gx,y,-9,2.84,0.074,0.1,steelGate);
+    const gx=side*6;
+    const span=4;
+    world.createCollider(RAPIER.ColliderDesc.cuboid(span/2,1.55,0.06).setTranslation(gx,1.55,-9));
+    for(let i=0;i<=5;i++) block(side*(4+i*span/5),1.57,-9,0.046,2.94,0.08,steelGate);
+    for(let i=0;i<=15;i++) block(gx,0.12+i*0.193,-9,span,0.037,0.07,steelGate);
+    for(const y of [0.14,2.22,3.03]) block(gx,y,-9,span,0.074,0.1,steelGate);
     for(const y of [1.05,2.15,3.25,4.35])
       block(side*1.9,y,-8.82,3.72,0.17,0.08,inset);
   }
@@ -368,9 +369,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     instances.add(bloom,petals,borderPart,new THREE.Color(i%3?'#f0b127':'#ce3831'));
   }
   for(const side of [-1,1]){
-    createPalm(1+side*6.4,-5.8,9.25-side*0.4);
-    createPalm(1+side*5.1,-4.95,4.7);
-    createPalm(1+side*2.4,-5.8,2.95);
+    createPalm(0.55+side*6.6,-5.8,8.85-side*0.2);
+    createPalm(1.5+side*4.4,-4.95,4.2);
+    createPalm(1+side*1.55,-5.8,3.25);
   }
   // Kerbside lamp and approach paving.
   block(-16.4,5.6,-5,0.15,11.2,0.15,inset,true);
@@ -378,8 +379,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   block(-14.25,11.94,-5,0.85,0.16,0.36,steelGate);
   block(0,0.006,5.6,36,0.025,7.8,surface('aerial_asphalt_01',4,1,'#ab9c94'));
   block(0,0.006,-3.6,32,0.025,10.6,surface('concrete_wall_004',6,2,'#d2bfae'));
-  for(let j=0;j<15;j++) block(0,0.02,1.55-j*0.7,32,0.002,0.018,'#82776b');
-  for(let j=-11;j<=11;j++) block(j*1.4,0.02,-3.6,0.014,0.002,10.6,'#82776b');
+  for(let j=0;j<15;j++) block(0,0.031,1.55-j*0.7,32,0.004,0.018,'#82776b');
+  for(let j=-11;j<=11;j++) block(j*1.4,0.031,-3.6,0.014,0.004,10.6,'#82776b');
 
   // Layered tree crowns break up the skyline behind the perimeter wall.
   const growTree=treeFactory(instances);
