@@ -143,7 +143,7 @@ export class Traffic {
         let gap = (next.s-car.s+loop)%loop-car.half-next.half-1.8;
         const front = car.s+car.half;
         const line = stopLine-front;
-        if (line>=0 && (phase===0 || (phase===1 && line>=car.speed**2/10)))
+        if (line>=-0.001 && (phase===0 || (phase===1 && line+0.001>=car.speed**2/10)))
           gap = Math.min(gap,line);
         const pedestrian = direction*player.x-front;
         if (Math.abs(player.z-z)<1.9 && pedestrian>=0) gap=Math.min(gap,pedestrian-1.4);
@@ -166,3 +166,4 @@ export class Traffic {
     }
   }
 }
+
