@@ -211,7 +211,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const side of [-1, 1]) {
     box(scene, world, [85, 0.34, 2.2], [side * 47.5, 0.12, 29], median, true);
   }
-  const medianTop = material('#516b30');
+  const medianTop = material('#243015');
   for (const side of [-1, 1]) {
     box(scene, world, [85, 0.06, 1.9], [side * 47.5, 0.31, 29], medianTop);
   }
@@ -246,13 +246,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       const patch = new THREE.Mesh(geo,finish);
       patch.rotation.x = -Math.PI/2;
       patch.position.set(x,finish===water ? 0.023 : 0.018,z);
-      if (finish===wetEarth) patch.scale.set(1.09,1.28,1);
+      if (finish===wetEarth) patch.scale.set(1.04,1.1,1);
       patch.receiveShadow = true;
       scene.add(patch);
     }
   }
   for (const [x,z,w,d] of [[-13,7,5,1.4],[4,9,6,1.1],[23,6,4,1.2],
-    [30,8,2,0.65],[-4,27,4,0.8],[10,31.4,5,1],[17,31,1,0.5],[-24,49,6,1.2]])
+    [30,8,2,0.65],[-4,27,4,0.8],[10,31.4,3.6,0.75],[17,31,1,0.5],[-24,49,6,1.2]])
     puddle(x,z,w,d);
 
   // Recessed guardhouse and two clear vehicle lanes.
@@ -299,22 +299,24 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   let seed = 97;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const branch = new THREE.Object3D();
-  const hedge = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),material('#ffffff'),900);
-  for (let i=0;i<900;i++) {
+  const blades = new THREE.ConeGeometry(0.045,1,3);
+  const hedge = new THREE.InstancedMesh(blades,material('#ffffff'),36000);
+  for (let i=0;i<hedge.count;i++) {
     const x = (i%2 ? -1 : 1)*(6+random()*83);
-    branch.position.set(x,0.43,28.5+random());
-    branch.scale.set(0.36,0.15+random()*0.44,0.35);
-    branch.rotation.y = random()*6;
+    branch.position.set(x,0.38,28.2+random()*1.6);
+    branch.scale.set(1.8,0.15+random()*0.48,1);
+    branch.rotation.set(random()-0.5,random()*6,random()-0.5);
     branch.updateMatrix();
     hedge.setMatrixAt(i,branch.matrix);
     hedge.setColorAt(i,new THREE.Color().setHSL(0.2+random()*0.08,0.55,0.05+random()*0.09));
   }
   hedge.castShadow = hedge.receiveShadow = true;
   scene.add(hedge);
+  let crownCount = 0;
   for (let tree = 0; tree < 60; tree++) {
     const x = tree * 3 - 89 + random();
     const z = tree%3===0 ? 56+random()*8 : -18-random()*14;
-    if (z<0 && Math.abs(x)<18) continue;
+    if (z<0 && Math.abs(x)<7) continue;
     const height = 5 + random()*7;
     block(x,height/2,z,0.65,height,0.65,'#514536');
     for (let j=0; j<80; j++) {
@@ -325,12 +327,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       branch.scale.set(0.5+random(),0.35+random(),0.6+random());
       branch.rotation.set(random(),angle,random());
       branch.updateMatrix();
-      const index = tree*80+j;
+      const index = crownCount++;
       foliage.setMatrixAt(index,branch.matrix);
       foliage.setColorAt(index,new THREE.Color().setHSL(
         0.21+random()*0.08,0.32+random()*0.22,0.065+random()*0.065+elevation*0.035));
     }
   }
+  foliage.count = crownCount;
   foliage.castShadow = foliage.receiveShadow = true;
   scene.add(foliage);
 

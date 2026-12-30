@@ -31,7 +31,7 @@ export class Game {
   private ui!: GameUI;
   private paused = false;
   private previousEscape = false;
-  private cameraYaw = 0;
+  private cameraYaw = -0.13;
   private firstPerson = true;
   private pitch = -0.035;
   private cameraHeight = CAMERA_DEFAULT_HEIGHT;
