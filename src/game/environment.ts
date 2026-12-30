@@ -1,4 +1,4 @@
-import { StaticInstances } from './StaticInstances';
+import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
@@ -76,15 +76,18 @@ function palmFactory(instances: StaticInstances, world: RAPIER.World) {
   const trunkGeometry = new THREE.CylinderGeometry(0.22, 0.42, 1, 8, 1);
   const trunk = new THREE.Object3D();
   const frond = new THREE.Object3D();
-  const ribs = new Map<number, THREE.TubeGeometry>();
-  const placeTrunk = (x: number, z: number, height: number) => {
-  trunk.position.set(x, height / 2, z);
-  trunk.scale.y = height;
-  instances.add(trunkGeometry, trunkMaterial, trunk, undefined, true);
-  world.createCollider(
-    RAPIER.ColliderDesc.cylinder(height / 2, 0.35).setTranslation(x, height / 2, z),
-    world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),
+  const spine = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(), new THREE.Vector3(1.485, 2.2, 0), new THREE.Vector3(3.3, -2.1, 0),
   );
+  const rib = new THREE.TubeGeometry(spine, 9, 0.035, 4, false);
+  const placeTrunk = (x: number, z: number, height: number) => {
+    trunk.position.set(x, height / 2, z);
+    trunk.scale.y = height;
+    instances.add(trunkGeometry, trunkMaterial, trunk, undefined, true);
+    world.createCollider(
+      RAPIER.ColliderDesc.cylinder(height / 2, 0.35).setTranslation(x, height / 2, z),
+      world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),
+    );
   };
   const leafMaterial = material('#ffffff', 0.9);
   const leafTipMaterial = material('#476846', 0.9);
@@ -92,31 +95,27 @@ function palmFactory(instances: StaticInstances, world: RAPIER.World) {
   const leafDummy = new THREE.Object3D();
   const colors = [new THREE.Color('#476846'), new THREE.Color('#294b36')];
   return (x: number, z: number, height: number) => {
-  placeTrunk(x, z, height);
-  for (let i = 0; i < 9; i++) {
-    const angle = (i / 9) * Math.PI * 2;
-    const length = 3.1 + (i % 3) * 0.25;
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(Math.cos(angle) * length * 0.45, 2.2, Math.sin(angle) * length * 0.45),
-      new THREE.Vector3(Math.cos(angle) * length, -2.1, Math.sin(angle) * length),
-    );
-    if (!ribs.has(i)) ribs.set(i, new THREE.TubeGeometry(curve, 9, 0.035, 4, false));
-    frond.position.set(x, height, z);
-    instances.add(ribs.get(i)!, leafTipMaterial, frond);
-    const leafletCount = 12;
-    for (let j = 1; j <= leafletCount; j++) {
-      const t = j / (leafletCount + 1);
-      const point = curve.getPoint(t);
-      const leafletLength = Math.sin(t * Math.PI) * 0.9 + 0.1;
-      for (const side of [-1, 1]) {
-        leafDummy.position.set(x + point.x + Math.cos(angle + side * 0.9) * leafletLength * 0.42, height + point.y - leafletLength * 0.25, z + point.z + Math.sin(angle + side * 0.9) * leafletLength * 0.42);
-        leafDummy.rotation.set(Math.sin(angle + side * 0.9) * 0.8, 0, -Math.cos(angle + side * 0.9) * 0.8);
-        leafDummy.scale.set(1, leafletLength, 1);
-        instances.add(leafletGeometry, leafMaterial, leafDummy, colors[j % 2]);
+    placeTrunk(x, z, height);
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * Math.PI * 2 + Math.sin(x * 7 + z) * 0.34;
+      const length = 3.1 + (i % 3) * 0.25;
+      frond.position.set(x, height, z);
+      frond.rotation.y = -angle;
+      frond.scale.x = length / 3.3;
+      instances.add(rib, leafTipMaterial, frond);
+      const leafletCount = 12;
+      for (let j = 1; j <= leafletCount; j++) {
+        const t = j / (leafletCount + 1);
+        const point = spine.getPoint(t).applyMatrix4(frond.matrix);
+        const leafletLength = Math.sin(t * Math.PI) * 0.9 + 0.1;
+        for (const side of [-1, 1]) {
+          leafDummy.position.set(point.x + Math.cos(angle + side * 0.9) * leafletLength * 0.42, point.y - leafletLength * 0.25, point.z + Math.sin(angle + side * 0.9) * leafletLength * 0.42);
+          leafDummy.rotation.set(Math.sin(angle + side * 0.9) * 0.8, 0, -Math.cos(angle + side * 0.9) * 0.8);
+          leafDummy.scale.set(1, leafletLength, 1);
+          instances.add(leafletGeometry, leafMaterial, leafDummy, colors[j % 2]);
+        }
       }
     }
-  }
   };
 }
 
