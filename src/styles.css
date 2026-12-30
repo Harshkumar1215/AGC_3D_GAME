@@ -100,3 +100,7 @@ button { color: inherit; cursor: pointer; }
   .joystick, .mobile-actions { display: flex; }
   .mobile-camera-control { display: block; }
 }
+
+@media (max-height: 650px) and (min-width: 850px) {
+  .objective-banner { top: 75px; left: auto; right: 3%; transform: none; min-width: 0; padding: 6px 10px; }
+}

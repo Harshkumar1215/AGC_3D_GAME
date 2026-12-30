@@ -91,8 +91,8 @@ function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: numbe
     const length = 3.1 + (i % 3) * 0.25;
     const curve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(Math.cos(angle) * length * 0.45, 1.8, Math.sin(angle) * length * 0.45),
-      new THREE.Vector3(Math.cos(angle) * length, -1.05, Math.sin(angle) * length),
+      new THREE.Vector3(Math.cos(angle) * length * 0.45, 2.2, Math.sin(angle) * length * 0.45),
+      new THREE.Vector3(Math.cos(angle) * length, -2.1, Math.sin(angle) * length),
     );
     const frond = new THREE.Mesh(new THREE.TubeGeometry(curve, 9, 0.035, 4, false), leafTipMaterial);
     frond.position.set(x, height, z);
@@ -150,7 +150,7 @@ function createSign(scene: THREE.Scene): void {
 
 function createGarden(scene: THREE.Scene): void {
   const shrubGeometry = new THREE.IcosahedronGeometry(0.62, 1);
-  const shrubMaterial = material('#ccccae', 0.98);
+  const shrubMaterial = material('#81924e', 0.98);
   const shrubs = new THREE.InstancedMesh(shrubGeometry, shrubMaterial, 62);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 62; i++) {
@@ -188,7 +188,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
 
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(180, 39),
-    surface('aerial_asphalt_01', 12, 2.6),
+    surface('aerial_asphalt_01', 12, 2.6, '#999795'),
   );
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.01, 29);
@@ -246,8 +246,36 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   block(0,0.17,-1,22,0.34,4.1,'#333b32',true);
   createRailing(scene,world,-11,11,1.05);
   createGarden(scene);
-  for (const x of [-9,-6.4,6.4,9])
+  for (const x of [-9,-7.6,7.6,9])
     createPalm(scene,world,x,-2,Math.abs(x)>8 ? 10 : 11.6);
+
+  // Layered tree crowns break up the skyline behind the perimeter wall.
+  const foliage = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(1, 0), material('#ffffff'), 4800);
+  let seed = 97;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const branch = new THREE.Object3D();
+  for (let tree = 0; tree < 60; tree++) {
+    const x = tree * 3 - 89 + random();
+    const z = -18 - random()*14;
+    const height = 5 + random()*7;
+    block(x,height/2,z,0.65,height,0.65,'#514536');
+    for (let j=0; j<80; j++) {
+      const angle = random()*Math.PI*2;
+      const elevation = random()*2-1;
+      const radius = Math.sqrt(1-elevation*elevation)*random()*3.6;
+      branch.position.set(x+radius*Math.cos(angle),height+3*elevation,z+radius*Math.sin(angle));
+      branch.scale.set(0.6+random(),0.45+random(),0.8+random());
+      branch.rotation.set(random(),angle,random());
+      branch.updateMatrix();
+      const index = tree*80+j;
+      foliage.setMatrixAt(index,branch.matrix);
+      foliage.setColorAt(index,new THREE.Color().setHSL(
+        0.21+random()*0.08,0.32+random()*0.22,0.16+random()*0.09+elevation*0.06));
+    }
+  }
+  foliage.castShadow = foliage.receiveShadow = true;
+  scene.add(foliage);
 
   // Shopfront and printed fascia.
   const blue = material('#072c71');
