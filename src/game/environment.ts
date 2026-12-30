@@ -516,7 +516,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const frame = material('#586371');
   const unit = new THREE.BoxGeometry();
   const part = new THREE.Object3D();
-  function panel(x:number,y:number,z:number,w:number,h:number,t:number,finish:THREE.Material,yaw=0) {
+  function facadePanel(x:number,y:number,z:number,w:number,h:number,t:number,finish:THREE.Material,yaw=0) {
     part.position.set(x,y,z);
     part.scale.set(w,h,t);
     part.rotation.y=yaw;
@@ -525,13 +525,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   function windowBay(x:number,y:number,z:number,angle=0,width=1.84,height=2.05) {
     const tall = height>4;
     const bar = (u:number,v:number,w:number,h:number,depth:number,mat:THREE.Material) =>
-      panel(x+u*Math.cos(angle)+depth*Math.sin(angle),y+v,z-u*Math.sin(angle)+depth*Math.cos(angle),w,h,0.065,mat,angle);
+      facadePanel(x+u*Math.cos(angle)+depth*Math.sin(angle),y+v,z-u*Math.sin(angle)+depth*Math.cos(angle),w,h,0.065,mat,angle);
     bar(0,0,width,height,0.05,glass);
     const count = tall ? 5 : 3;
     for(let j=0;j<=count;j++) bar(width*(j/count-0.5),0,0.055,height,0.10,frame);
     for(let j=0;j<(tall?12:1);j++) bar(0,tall ? -height/2+j*height/12 : 0.47,width,0.06,0.11,frame);
-    panel(x,y+height/2+0.07,z,width+0.34,0.14,0.56,ivory,angle);
-    panel(x,y-height/2,z,width+0.16,0.09,0.35,ivory,angle);
+    facadePanel(x,y+height/2+0.07,z,width+0.34,0.14,0.56,ivory,angle);
+    facadePanel(x,y-height/2,z,width+0.16,0.09,0.35,ivory,angle);
   }
   for(const side of [-1,1]) {
     const wing=fx+side*29;
@@ -547,9 +547,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
         for(const offset of [5.5,8.5]) windowBay(fx+side*offset,y,-240.5);
     }
     for(const offset of [-0.35,0,0.35])
-      panel(wing-side*4.9+offset,7.6,-219.88,0.18,15.2,0.38,ivory);
+      facadePanel(wing-side*4.9+offset,7.6,-219.88,0.18,15.2,0.38,ivory);
     windowBay(fx+side*7.35,3.85,-240.5,0,5.6,7.35);
-    panel(fx+side*7.4,7.6,-239.9,6.2,0.36,1.9,navy);
+    facadePanel(fx+side*7.4,7.6,-239.9,6.2,0.36,1.9,navy);
     // Projecting classroom windows above the recessed ground floor.
     const bx=fx+side*15.5;
     radial(new THREE.CylinderGeometry(8,8,11.65,64),ivory,9.65,247.25).position.x=bx;
@@ -567,19 +567,19 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     windowBay(x,3.8,z,a,1.94,7.4);
     for(const y of [9.6,13.4]) windowBay(x,y,z,a,1.35);
     const edge=a+Math.PI/14;
-    panel(fx+4.53*Math.sin(edge),7.7,-plaza+4.53*Math.cos(edge),0.27,15.4,0.35,ivory,edge);
+    facadePanel(fx+4.53*Math.sin(edge),7.7,-plaza+4.53*Math.cos(edge),0.27,15.4,0.35,ivory,edge);
   }
   radial(new THREE.CylinderGeometry(5,5,0.36,64),navy,7.6,plaza);
   radial(new THREE.CylinderGeometry(4.75,4.75,0.95,64),ivory,15.05,plaza);
   const stripe = new THREE.SphereGeometry(4.48,12,24,0,Math.PI/8,0,Math.PI/2);
-  const blue = material('#2889bf',0.45,0.2);
+  const domeBlue = material('#2889bf',0.45,0.2);
   for(let i=0;i<16;i++) {
     part.position.set(fx,15.5,-plaza);
     part.scale.set(1,1.04,1);
     part.rotation.y=(i+0.5)*Math.PI/8;
-    instances.add(stripe,i%2?blue:ivory,part);
+    instances.add(stripe,i%2?domeBlue:ivory,part);
   }
-  panel(fx,20.52,-plaza,0.055,1.1,0.055,frame);
+  facadePanel(fx,20.52,-plaza,0.055,1.1,0.055,frame);
   // Stone-clad canopy supports and college name fascia.
   block(fx,3.7,-234.9,9,0.52,5.6,navy);
   for(const side of [-1,1]) {
@@ -611,7 +611,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for(let i=0;i<112;i++) {
     const a=i*Math.PI/56;
     if(Math.cos(a)<-0.98) continue;
-    panel(fx+8.8*Math.sin(a),0.13,-fd+8.8*Math.cos(a),0.5,0.22,0.22,i%2?ivory:navy,a);
+    facadePanel(fx+8.8*Math.sin(a),0.13,-fd+8.8*Math.cos(a),0.5,0.22,0.22,i%2?ivory:navy,a);
     branch.position.set(fx+8.25*Math.sin(a),0.39,-fd+8.25*Math.cos(a));
     branch.scale.set(0.42,0.34,0.44);
     instances.add(crown,leaves,branch,new THREE.Color(i%5?'#436223':'#ad4553'));
