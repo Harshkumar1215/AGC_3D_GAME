@@ -29,7 +29,7 @@ export class GameUI {
     this.context = context;
     this.atlas.id = 'campus-map';
     this.atlas.setAttribute('aria-label', 'AGC campus map');
-    this.atlas.innerHTML = mapSvg() + '<button aria-label="Close map">?</button>';
+    this.atlas.innerHTML = mapSvg() + '<button aria-label="Close map">&times;</button>';
     this.marker.setAttribute('r','5');
     this.marker.setAttribute('fill','#00eaff');
     this.marker.setAttribute('stroke','#fff');

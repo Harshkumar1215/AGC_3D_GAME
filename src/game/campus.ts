@@ -49,7 +49,7 @@ export function mapSvg() {
   ${buildings.map(([,x,d,w,h])=>rect([x,d,w,h],'#b37952')).join('')}
   ${rect([0,-29,180,39],'#526161')}
   <g font-size="6.2" font-weight="bold" stroke="#142926" stroke-width="1.7" paint-order="stroke">
-  ${[...buildings.slice(1),...lawns].map(([name,x,d])=>label(name,x,d)).join('')}
+  ${[...buildings.slice(1),...lawns].map(([name,x,d])=>label(name,x,d + (name==='Central Library' ? 8 : name==='Academic wing' ? -8 : 0))).join('')}
   ${label('Main gate',0,8)}${label('GT ROAD',0,-31)}${label('HDFC',35,4)}
   ${label('N ↓',211,32)}</g>
   <path d="M145 -36v4h50v-4" fill="none" stroke="white"/>
