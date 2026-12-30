@@ -32,7 +32,7 @@ function createBoxes(instances: StaticInstances, world: RAPIER.World) {
 function surface(name: string, x: number, y: number, tint = '#ffffff') {
   const loader = new THREE.TextureLoader();
   function load(channel: string) {
-    const map = loader.load('/surfaces/' + name + '_' + channel + '_1k.jpg');
+    const map = loader.load('./public/surfaces/' + name + '_' + channel + '_1k.jpg');
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.repeat.set(x, y);
     map.anisotropy = 4;

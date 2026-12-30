@@ -4,11 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#111614" />
-    <meta name="description" content="Explore a playable 3D AGC roadside environment." />
+    <meta name="description" content="Explore the AGC campus in 3D. Walk through the main gate, visit the engineering block and share feedback." />
     <title>AGC: The Open World</title>
+    <link rel="stylesheet" href="./play/game.css">
   </head>
   <body>
     <main id="game-root">
+      <div id="boot" role="status" style="position:fixed;inset:0;z-index:100;background:#102624;color:#fff;display:grid;place-items:center;font:16px system-ui;text-align:center">AGC ? Loading campus?</div>
       <div id="game-view" aria-label="Interactive AGC campus 3D environment"></div>
       <div class="vignette" aria-hidden="true"></div>
       <header class="topbar">
@@ -40,13 +42,13 @@
       </section>
       <div id="crosshair" class="crosshair" aria-hidden="true"></div>
       <div id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-        <div class="menu-panel"><span class="menu-kicker">AGC · EXPLORATION</span><h1 id="pause-title">PAUSED</h1><p>Take a moment. The campus road is yours to explore.</p><button id="resume-button" class="primary-button">RESUME EXPLORING</button><button id="pause-settings-button" class="text-button">SETTINGS</button></div>
+        <div class="menu-panel"><span class="menu-kicker">AGC · EXPLORATION</span><h1 id="pause-title">PAUSED</h1><p>Take a moment. The campus road is yours to explore.</p><button id="resume-button" class="primary-button">RESUME EXPLORING</button><button id="pause-settings-button" class="text-button">SETTINGS</button><a class="text-button" style="text-align:center" href="https://github.com/Harshkumar1215/AGC_3D_GAME/issues/new?title=Campus%20feedback" target="_blank" rel="noopener noreferrer">SHARE FEEDBACK ON GITHUB</a></div>
       </div>
       <div id="settings-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="menu-panel settings-panel"><span class="menu-kicker">PREFERENCES</span><h1 id="settings-title">SETTINGS</h1><label for="quality-select">Graphics quality</label><select id="quality-select"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="ultra">Ultra</option></select><label for="sensitivity">Camera sensitivity <span id="sensitivity-value">1.0×</span></label><input id="sensitivity" type="range" min="0.5" max="2" step="0.1" value="1"><button id="close-settings-button" class="primary-button">DONE</button></div>
       </div>
       <div id="toast" class="toast" aria-live="polite"></div>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="./play/game.js"></script>
   </body>
 </html>
