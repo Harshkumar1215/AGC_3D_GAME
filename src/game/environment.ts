@@ -483,7 +483,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   // Square concrete paving and blue-grey tiles along the first building.
   for(let d=16;d<junction-4;d+=4)
     block(-12,0.018,-d,5.86,0.003,0.026,'#807665');
-  block(-3.45,0.5085,-42.5,3.1,1.017,43,'#999384',true);
+  block(-3.45,0.5085,-41.025,3.1,1.017,45.95,'#999384',true);
   const paving=document.createElement('canvas');
   paving.width=paving.height=256;
   const brush=paving.getContext('2d')!;
@@ -505,6 +505,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   tiles.receiveShadow=true;
   scene.add(tiles);
   block(-8.95,0.52,-42.5,0.18,1.03,43,'#8a8179');
+  for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
   for(let d=22;d<63;d+=3) block(-15.3,0.55,-d,0.055,1.1,0.055,'#355340');
   for(const y of [0.52,1.04]) block(-15.3,y,-42,0.07,0.07,40,'#355340');
   const [parkX,parkD,parkW,parkH] = parking;
