@@ -1,3 +1,4 @@
+import { buildings, roads, lawns, outline, trees, west } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -186,7 +187,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   ground.position.set(0, -0.12, 26);
   ground.receiveShadow = true;
   scene.add(ground);
-  world.createCollider(RAPIER.ColliderDesc.cuboid(95, 0.1, 65).setTranslation(0, -0.1, 26), world.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
+  world.createCollider(RAPIER.ColliderDesc.cuboid(175, 0.1, 250).setTranslation(65, -0.1, -166), world.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
 
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(180, 39),
@@ -318,7 +319,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (let tree = 0; tree < 60; tree++) {
     const x = tree * 3 - 89 + random();
     const z = tree%3===0 ? 56+random()*8 : -18-random()*14;
-    if (z<0 && Math.abs(x)<7) continue;
+    if (z<0 && Math.abs(x)<55) continue;
     const height = 5 + random()*7;
     block(x,height/2,z,0.65,height,0.65,'#514536');
     for (let j=0; j<80; j++) {
@@ -407,7 +408,68 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       new THREE.Vector3(-25,y,3), new THREE.Vector3(12,y-3,3), new THREE.Vector3(49,y,3));
     scene.add(new THREE.Mesh(new THREE.TubeGeometry(cable,32,0.036,5),slate));
   }
-  for (const x of [-92,92]) block(x,3,20,2,6,120,slate,true);
-  for (const z of [-37,72]) block(0,3,z,188,6,2,slate,true);
+  for (const x of [-92,92]) block(x,3,31,2,6,84,slate,true);
+  block(0,3,72,188,6,2,slate,true);
+  // Open the two entrance lanes onto the mapped grounds.
+  block(132,-0.01,-10,84,0.02,2,slate);
+  block((90+west)/2,1.5,-10,west-90,3,1,concrete,true);
+  for (let i=1; i<outline.length; i++) {
+    const [a,b] = outline[i];
+    const [x,d] = outline[(i+1)%outline.length];
+    block((x+a)/2,1.45,-(d+b)/2,Math.abs(x-a)+0.45,2.9,Math.abs(d-b)+0.45,'#ab9278',true);
+  }
+  block(75,-0.12,-202,290,0.22,384,'#73804b');
+  for (const [,x,d,w,h] of lawns)
+    block(x,-0.03,-d,w,0.08,h,'#638647');
+  for (const [i,[x,d,w,h]] of roads.entries())
+    block(x,0.006+i*0.0005,-d,w,0.022,h,i<9?'#777675':'#baab94');
+  const trim = material('#e6d8b7');
+  const blueRoof = material('#416b91',0.54,0.18);
+  for (const [name,x,d,w,h,floors] of buildings.slice(1)) {
+    const height = floors*3.8;
+    block(x,height/2,-d,w,height,h,concrete,true);
+    block(x,height+0.2,-d,w+1.2,0.4,h+1.2,blueRoof);
+    for (let level=0;level<floors;level++) {
+      const y = level*3.8;
+      block(x,y+2.1,-d,w+0.15,1.85,h+0.15,glass);
+      block(x,y+3.38,-d,w+0.8,0.24,h+0.8,trim);
+    }
+    for (let j=-w/2;j<=w/2;j+=3.6)
+      block(x+j,height/2,-d,0.43,height,h+0.45,stone);
+    for (let j=-h/2;j<=h/2;j+=3.6)
+      block(x,height/2,-d+j,w+0.45,height,0.43,stone);
+    const front = -d+h/2;
+    block(x,1.55,front+0.18,4,3.1,0.46,glass);
+    block(x,3.3,front+1,8,0.3,2.5,blueRoof);
+    const canvas = document.createElement('canvas');
+    canvas.width=768; canvas.height=96;
+    const c = canvas.getContext('2d')!;
+    c.fillStyle='#14344c'; c.fillRect(0,0,768,96);
+    c.fillStyle='#fff3df'; c.textAlign='center'; c.font='bold 52px Arial';
+    c.fillText(name.toUpperCase(),384,68,740);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    const plaque=new THREE.Mesh(new THREE.PlaneGeometry(8,1),new THREE.MeshBasicMaterial({map}));
+    plaque.position.set(x,3.95,front+1);
+    scene.add(plaque);
+  }
+  const crown = new THREE.IcosahedronGeometry(1,1);
+  const leaves = material('#ffffff');
+  for (const [x,d] of trees) {
+    const height = 4+random()*3;
+    block(x,height/2,-d,0.44,height,0.44,'#62513b',true);
+    for (let j=0;j<12;j++) {
+      branch.position.set(x+random()*3-1.5,height+random()*3,-d+random()*3-1.5);
+      branch.scale.setScalar(1+random()*1.2);
+      branch.rotation.y = random()*6;
+      instances.add(crown,leaves,branch,new THREE.Color().setHSL(0.22+random()*0.08,0.45,0.07+random()*0.09));
+    }
+  }
+  for (const x of [56,108]) block(x,0.02,-258,0.12,0.025,59,'#efe9cd');
+  for (const d of [229,258,287]) block(82,0.02,-d,52,0.025,0.12,'#efe9cd');
+  for (const d of [230,286]) {
+    for (const x of [78.5,85.5]) block(x,1.2,-d,0.12,2.4,0.12,trim,true);
+    block(82,2.42,-d,7.12,0.12,0.12,trim);
+  }
   instances.flush(scene);
 }
