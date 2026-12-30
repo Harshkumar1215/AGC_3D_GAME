@@ -126,6 +126,8 @@ function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: numbe
 function createRailing(scene: THREE.Scene, world: RAPIER.World, x1: number, x2: number, z: number): void {
   const railMat = material('#aeb5b4', 0.34, 0.65);
   const count = Math.floor((x2 - x1) / 0.55);
+  world.createCollider(RAPIER.ColliderDesc.cuboid((x2-x1)/2, 0.75, 0.06)
+    .setTranslation((x1+x2)/2, 0.75, z));
   for (let i = 0; i <= count; i++) {
     const x = x1 + (x2 - x1) * (i / count);
     box(scene, world, [0.07, 1.35, 0.07], [x, 0.82, z], railMat, false);
