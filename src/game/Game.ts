@@ -1,3 +1,4 @@
+import { CameraEffects } from './CameraEffects';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -22,6 +23,7 @@ export class Game {
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
   private readonly entranceDestination = new THREE.Vector3(13, 0.9, -8.4);
   private readonly raycaster = new THREE.Raycaster();
+  private readonly effects = new CameraEffects();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;
   private player!: PlayerController;
@@ -43,7 +45,7 @@ export class Game {
   }
 
   async start(): Promise<void> {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(this.root.clientWidth, this.root.clientHeight);
     this.renderer.shadowMap.enabled = true;
@@ -126,6 +128,7 @@ export class Game {
     const ratio: Record<QualityPreset, number> = { low: 1, medium: 1.25, high: 1.6, ultra: 1.9 };
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio[this.quality]));
     this.renderer.setSize(width, height);
+    this.effects.resize(this.renderer, this.quality === 'high' || this.quality === 'ultra');
   };
 
   private readonly onWheel = (event: WheelEvent): void => {
@@ -163,7 +166,7 @@ export class Game {
       !this.paused && this.currentSprint,
       time,
     );
-    this.renderer.render(this.scene, this.camera);
+    this.effects.render(this.renderer, this.scene, this.camera, this.paused || this.quality === 'low' ? 0 : dt);
   };
 
   private updateCamera(dt: number): void {
