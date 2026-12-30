@@ -21,6 +21,7 @@ export class Game {
   private paused = false;
   private previousEscape = false;
   private cameraYaw = 0;
+  private cameraHeight = 1.8;
   private cameraDistance = 7.2;
   private targetCameraDistance = 7.2;
   private lastTime = 0;
@@ -77,7 +78,11 @@ export class Game {
       onPauseChange: (paused) => { this.paused = paused; if (paused && document.pointerLockElement) document.exitPointerLock(); },
       onQualityChange: (preset) => this.applyQuality(preset),
       onSensitivityChange: (sensitivity) => { this.input.sensitivity = sensitivity; },
-      onCameraReset: () => { this.cameraYaw = this.player.group.rotation.y; this.targetCameraDistance = 7.2; },
+      onCameraReset: () => {
+        this.cameraYaw = this.player.group.rotation.y;
+        this.cameraHeight = 1.8;
+        this.targetCameraDistance = 7.2;
+      },
     });
     this.applyQuality(this.quality);
 
@@ -107,6 +112,11 @@ export class Game {
     this.previousEscape = this.input.isPausePressed();
     if (!this.paused) {
       this.cameraYaw = this.input.readCamera(this.cameraYaw);
+      this.cameraHeight = THREE.MathUtils.clamp(
+        this.cameraHeight - this.input.readCameraVerticalDelta() * 0.008,
+        0.8,
+        4.2,
+      );
       const movement = this.input.movement();
       this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
       this.player.update(dt, movement, this.cameraYaw);
@@ -129,7 +139,7 @@ export class Game {
     const playerPosition = this.player.position();
     const lookTarget = playerPosition.clone().add(new THREE.Vector3(0, 2.25, 0));
     const horizontal = new THREE.Vector3(Math.sin(this.cameraYaw), 0, Math.cos(this.cameraYaw));
-    const desiredOffset = horizontal.multiplyScalar(this.cameraDistance).add(new THREE.Vector3(0, 1.8, 0));
+    const desiredOffset = horizontal.multiplyScalar(this.cameraDistance).add(new THREE.Vector3(0, this.cameraHeight, 0));
     const desiredDirection = desiredOffset.clone().normalize();
     this.raycaster.set(lookTarget, desiredDirection);
     this.raycaster.far = this.targetCameraDistance;

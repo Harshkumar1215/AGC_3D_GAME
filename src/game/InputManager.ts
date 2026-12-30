@@ -5,8 +5,10 @@ export class InputManager {
   private touchSprint = false;
   private jumpQueued = false;
   private lastPointerX = 0;
+  private lastPointerY = 0;
   private dragging = false;
   cameraDeltaX = 0;
+  cameraDeltaY = 0;
   sensitivity = 1;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -20,18 +22,38 @@ export class InputManager {
       if (!this.isTouchDevice() && document.pointerLockElement !== canvas) void canvas.requestPointerLock();
     });
     document.addEventListener('mousemove', (event) => {
-      if (document.pointerLockElement === canvas) this.cameraDeltaX += event.movementX * this.sensitivity;
+      if (document.pointerLockElement === canvas) {
+        this.cameraDeltaX += event.movementX * this.sensitivity;
+        this.cameraDeltaY += event.movementY * this.sensitivity;
+      }
       else if (this.dragging) {
         this.cameraDeltaX += (event.clientX - this.lastPointerX) * this.sensitivity;
+        this.cameraDeltaY += (event.clientY - this.lastPointerY) * this.sensitivity;
         this.lastPointerX = event.clientX;
+        this.lastPointerY = event.clientY;
       }
     });
     canvas.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch') {
+        this.dragging = true;
+        this.lastPointerX = event.clientX;
+        this.lastPointerY = event.clientY;
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
       this.dragging = true;
       this.lastPointerX = event.clientX;
+      this.lastPointerY = event.clientY;
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'touch' || !canvas.hasPointerCapture(event.pointerId)) return;
+      this.cameraDeltaX += (event.clientX - this.lastPointerX) * this.sensitivity;
+      this.cameraDeltaY += (event.clientY - this.lastPointerY) * this.sensitivity;
+      this.lastPointerX = event.clientX;
+      this.lastPointerY = event.clientY;
     });
     window.addEventListener('pointerup', () => { this.dragging = false; });
+    window.addEventListener('pointercancel', () => { this.dragging = false; });
     window.addEventListener('keydown', (event) => {
       if (event.code === 'Escape' && document.pointerLockElement === canvas) document.exitPointerLock();
     });
@@ -59,6 +81,12 @@ export class InputManager {
     const delta = this.cameraDeltaX;
     this.cameraDeltaX = 0;
     return yaw - delta * 0.0025;
+  }
+
+  readCameraVerticalDelta(): number {
+    const delta = this.cameraDeltaY;
+    this.cameraDeltaY = 0;
+    return delta;
   }
 
   movement(): { x: number; y: number; sprint: boolean; jump: boolean } {
