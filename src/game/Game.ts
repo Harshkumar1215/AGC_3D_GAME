@@ -1,3 +1,4 @@
+import { Traffic } from './Traffic';
 import { CameraEffects } from './CameraEffects';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import * as THREE from 'three';
@@ -26,6 +27,7 @@ export class Game {
   private readonly effects = new CameraEffects();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;
+  private traffic!: Traffic;
   private player!: PlayerController;
   private input!: InputManager;
   private ui!: GameUI;
@@ -91,6 +93,7 @@ export class Game {
       const isSolidCylinder = object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry;
       if (object.userData.cameraBlocker || isSolidCylinder) this.blockers.push(object);
     });
+    this.traffic = new Traffic(this.scene, this.world);
     this.player = new PlayerController(this.world, this.scene);
     const initialPosition = this.player.position();
     const initialGroundY = initialPosition.y - PLAYER_MODEL_GROUND_OFFSET;
@@ -165,6 +168,7 @@ export class Game {
       const movement = this.input.movement();
       this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
       this.player.update(dt, movement, this.cameraYaw);
+      this.traffic.update(dt, this.player.position());
       this.world.timestep = dt;
       this.world.step();
     }
