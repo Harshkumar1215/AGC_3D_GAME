@@ -188,7 +188,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
 
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(180, 39),
-    surface('aerial_asphalt_01', 12, 2.6, '#999795'),
+    surface('aerial_asphalt_01', 16, 3.47, '#b4a795'),
   );
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.01, 29);
@@ -201,13 +201,19 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const z of [11.2, 18.5, 39.5, 46.8]) {
     for (let x = -87; x < 88; x += 16) box(scene, world, [8, 0.025, 0.14], [x, 0.015, z], marking);
   }
+  for (const z of [10, 27.5, 30.5, 48])
+    box(scene, world, [179,0.006,0.16], [0,0.014,z], marking);
+  for (const z of [23,35]) {
+    for (let x=-86;x<86;x+=12)
+      box(scene,world,[4,0.006,0.14],[x,0.014,z],marking);
+  }
   const median = material('#6b6b61');
   for (const side of [-1, 1]) {
-    box(scene, world, [85, 0.34, 1.15], [side * 47.5, 0.12, 29], median, true);
+    box(scene, world, [85, 0.34, 2.2], [side * 47.5, 0.12, 29], median, true);
   }
-  const medianTop = material('#d7c88f');
+  const medianTop = material('#516b30');
   for (const side of [-1, 1]) {
-    box(scene, world, [85, 0.06, 0.12], [side * 47.5, 0.31, 29], medianTop);
+    box(scene, world, [85, 0.06, 1.9], [side * 47.5, 0.31, 29], medianTop);
   }
 
   const block = (x:number, y:number, z:number, w:number, h:number, d:number,
@@ -221,6 +227,34 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const soil = surface('brown_mud_02', 22, 5.75, '#f4e8d9');
   block(0,-0.05,-14,180,0.1,46.6,soil);
 
+  // Shallow roadside depressions with reflective water and muddy edges.
+  const water = new THREE.MeshStandardMaterial({
+    color: '#504435', roughness: 0.085, metalness: 0.38, envMapIntensity: 1.2
+  });
+  const wetEarth = material('#483728',0.42);
+  function puddle(x:number,z:number,w:number,d:number) {
+    const outline = new THREE.Shape();
+    for (let i=0;i<96;i++) {
+      const a = i*Math.PI/48;
+      const r = 0.87+0.09*Math.sin(5*a+x)+0.06*Math.cos(11*a)+0.04*Math.sin(21*a);
+      const u = w*r*Math.cos(a), v = d*r*Math.sin(a);
+      if (i===0) outline.moveTo(u,v);
+      else outline.lineTo(u,v);
+    }
+    const geo = new THREE.ShapeGeometry(outline);
+    for (const finish of [wetEarth,water]) {
+      const patch = new THREE.Mesh(geo,finish);
+      patch.rotation.x = -Math.PI/2;
+      patch.position.set(x,finish===water ? 0.023 : 0.018,z);
+      if (finish===wetEarth) patch.scale.set(1.09,1.28,1);
+      patch.receiveShadow = true;
+      scene.add(patch);
+    }
+  }
+  for (const [x,z,w,d] of [[-13,7,5,1.4],[4,9,6,1.1],[23,6,4,1.2],
+    [30,8,2,0.65],[-4,27,4,0.8],[10,31.4,5,1],[17,31,1,0.5],[-24,49,6,1.2]])
+    puddle(x,z,w,d);
+
   // Recessed guardhouse and two clear vehicle lanes.
   block(0,8,-13,12,16,7,concrete,true);
   block(0,4,-9.35,12,8,0.35,glass);
@@ -229,6 +263,16 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (let y=4;y<8;y+=0.55) block(0,y,-9,12,0.16,0.4,slate);
   block(0,4,-8.8,13,0.45,2,slate);
   block(0,12.6,-9,8,6,1,slate);
+  // Campus wing with recessed window bands, floor slabs and vertical fins.
+  block(0,7.7,-25,10,15.4,17,glass,true);
+  for (const y of [0.3,4,7.8,11.6,15.4])
+    block(0,y,-25,12,0.66,17.2,concrete);
+  for (const side of [-1,1]) {
+    for (let z=-17;z>=-33;z-=2)
+      block(side*5.22,7.7,z,0.42,15.4,0.32,concrete);
+    for (let i=0;i<35;i++)
+      block(side*(6.2+i*2.4),0.16,30.11,2.38,0.29,0.045,i%2 ? '#ded9c4' : '#34342f');
+  }
   createSign(scene);
   for (const side of [-1,1]) {
     const x = side * 18;
@@ -251,13 +295,26 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
 
   // Layered tree crowns break up the skyline behind the perimeter wall.
   const foliage = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1, 0), material('#ffffff'), 4800);
+    new THREE.IcosahedronGeometry(1, 1), material('#ffffff'), 4800);
   let seed = 97;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const branch = new THREE.Object3D();
+  const hedge = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),material('#ffffff'),900);
+  for (let i=0;i<900;i++) {
+    const x = (i%2 ? -1 : 1)*(6+random()*83);
+    branch.position.set(x,0.43,28.5+random());
+    branch.scale.set(0.36,0.15+random()*0.44,0.35);
+    branch.rotation.y = random()*6;
+    branch.updateMatrix();
+    hedge.setMatrixAt(i,branch.matrix);
+    hedge.setColorAt(i,new THREE.Color().setHSL(0.2+random()*0.08,0.55,0.05+random()*0.09));
+  }
+  hedge.castShadow = hedge.receiveShadow = true;
+  scene.add(hedge);
   for (let tree = 0; tree < 60; tree++) {
     const x = tree * 3 - 89 + random();
-    const z = -18 - random()*14;
+    const z = tree%3===0 ? 56+random()*8 : -18-random()*14;
+    if (z<0 && Math.abs(x)<18) continue;
     const height = 5 + random()*7;
     block(x,height/2,z,0.65,height,0.65,'#514536');
     for (let j=0; j<80; j++) {
@@ -265,13 +322,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       const elevation = random()*2-1;
       const radius = Math.sqrt(1-elevation*elevation)*random()*3.6;
       branch.position.set(x+radius*Math.cos(angle),height+3*elevation,z+radius*Math.sin(angle));
-      branch.scale.set(0.6+random(),0.45+random(),0.8+random());
+      branch.scale.set(0.5+random(),0.35+random(),0.6+random());
       branch.rotation.set(random(),angle,random());
       branch.updateMatrix();
       const index = tree*80+j;
       foliage.setMatrixAt(index,branch.matrix);
       foliage.setColorAt(index,new THREE.Color().setHSL(
-        0.21+random()*0.08,0.32+random()*0.22,0.16+random()*0.09+elevation*0.06));
+        0.21+random()*0.08,0.32+random()*0.22,0.065+random()*0.065+elevation*0.035));
     }
   }
   foliage.castShadow = foliage.receiveShadow = true;

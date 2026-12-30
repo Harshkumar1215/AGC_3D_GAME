@@ -32,6 +32,8 @@ export class Game {
   private paused = false;
   private previousEscape = false;
   private cameraYaw = 0;
+  private firstPerson = true;
+  private pitch = -0.035;
   private cameraHeight = CAMERA_DEFAULT_HEIGHT;
   private cameraDistance = CAMERA_DEFAULT_DISTANCE;
   private targetCameraDistance = CAMERA_DEFAULT_DISTANCE;
@@ -108,10 +110,17 @@ export class Game {
       onQualityChange: (preset) => this.applyQuality(preset),
       onSensitivityChange: (sensitivity) => { this.input.sensitivity = sensitivity; },
       onCameraReset: () => {
+        this.pitch = -0.035;
         this.cameraYaw = this.player.group.rotation.y;
         this.cameraHeight = CAMERA_DEFAULT_HEIGHT;
         this.targetCameraDistance = CAMERA_DEFAULT_DISTANCE;
       },
+    });
+    window.addEventListener('keydown', event => {
+      if (event.code !== 'KeyV' || event.repeat || this.paused) return;
+      this.firstPerson = !this.firstPerson;
+      this.cameraHeight = CAMERA_DEFAULT_HEIGHT;
+      this.pitch = -0.035;
     });
     this.applyQuality(this.quality);
 
@@ -146,8 +155,10 @@ export class Game {
     this.previousEscape = this.input.isPausePressed();
     if (!this.paused) {
       this.cameraYaw = this.input.readCamera(this.cameraYaw);
-      this.cameraHeight = THREE.MathUtils.clamp(
-        this.cameraHeight - this.input.readCameraVerticalDelta() * 0.008,
+      const vertical = this.input.readCameraVerticalDelta();
+      if (this.firstPerson) this.pitch = THREE.MathUtils.clamp(this.pitch - vertical * 0.003, -1.35, 1.35);
+      else this.cameraHeight = THREE.MathUtils.clamp(
+        this.cameraHeight - vertical * 0.008,
         1.7,
         4.2,
       );
@@ -172,6 +183,12 @@ export class Game {
   private updateCamera(dt: number): void {
     const playerPosition = this.player.position();
     const groundY = playerPosition.y - PLAYER_MODEL_GROUND_OFFSET;
+    this.player.group.visible = !this.firstPerson;
+    if (this.firstPerson) {
+      this.camera.position.set(playerPosition.x, groundY + 1.72, playerPosition.z);
+      this.camera.rotation.set(this.pitch, this.cameraYaw, 0, 'YXZ');
+      return;
+    }
     const lookTarget = new THREE.Vector3(
       playerPosition.x,
       groundY + CAMERA_TARGET_HEIGHT,
