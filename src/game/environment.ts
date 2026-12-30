@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { tileSize, tileEdge, kerbEdge, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
+import { tileSize, tileEdge, kerbEdge, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -579,10 +579,14 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for (const offset of [-5,5]) block(x,0.32,-d+offset,4,0.6,0.8,'#805a41',true);
   }
   const trim = material('#edece4');
+  const [wx,wd,ww,wl] = lawWall;
+  block(wx,1.1,-wd,ww,2.2,wl,stone,true);
+  block(wx,2.26,-wd,ww+0.14,0.12,wl,slate);
   const blueRoof = material('#3c7ec2',0.48,0.16);
   for (const [name,x,d,w,h,floors] of buildings) {
     const height = floors*3.8;
-    const flat = x<35 && d>110 || d>=340 || d===294;
+    const serviceBlock = name==='2 Powerhouse' || name==='3 Building';
+    const flat = serviceBlock || x<35 && d>110 || d>=340 || d===294;
     const roof = flat ? concrete : blueRoof;
     block(x,height/2,-d,w,height,h,trim,true);
     if (name==='1 Law') {
@@ -740,8 +744,10 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       block(x-w/2-1,3.2,-d,2.5,0.22,5,blueRoof);
     }
     const front = -d+h/2;
-    block(x,1.55,front+0.18,4,3.1,0.46,glass);
-    block(x,3.3,front+1,8,0.3,2.5,blueRoof);
+    if (!serviceBlock) {
+      block(x,1.55,front+0.18,4,3.1,0.46,glass);
+      block(x,3.3,front+1,8,0.3,2.5,blueRoof);
+    }
     const canvas = document.createElement('canvas');
     canvas.width=768; canvas.height=96;
     const c = canvas.getContext('2d')!;
@@ -751,7 +757,10 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
     const plaque=new THREE.Mesh(new THREE.PlaneGeometry(8,1),new THREE.MeshBasicMaterial({map}));
-    plaque.position.set(x,3.95,front+1);
+    if (serviceBlock) {
+      plaque.rotation.y = -Math.PI/2;
+      plaque.position.set(x-w/2-2.26,3.4,-d);
+    } else plaque.position.set(x,3.95,front+1);
     scene.add(plaque);
   }
   const crown = new THREE.IcosahedronGeometry(1,1);
