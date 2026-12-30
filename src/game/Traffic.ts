@@ -99,8 +99,11 @@ export class Traffic {
         });
       }
     }
-    for (let i=0;i<38;i++)
-      fixture(new THREE.BoxGeometry(6,0.012,0.48),white,0,0.035,10.5+i);
+    const stripes = new THREE.InstancedMesh(new THREE.BoxGeometry(6,0.012,0.48),white,38);
+    const matrix = new THREE.Matrix4();
+    for (let i=0;i<38;i++) stripes.setMatrixAt(i,matrix.makeTranslation(0,0.035,10.5+i));
+    stripes.receiveShadow = true;
+    scene.add(stripes);
     const models = [0,1,2].map(kind=>{
       const model = vehicleModel(kind);
       const meshes = [
