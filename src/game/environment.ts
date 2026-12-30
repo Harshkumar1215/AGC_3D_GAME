@@ -1,28 +1,30 @@
+import { StaticInstances } from './StaticInstances';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 const material = (color: string, roughness = 0.82, metalness = 0): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
-function box(
-  scene: THREE.Scene,
-  world: RAPIER.World,
-  size: [number, number, number],
-  position: [number, number, number],
-  color: string | THREE.Material,
-  collision = false,
-): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), typeof color === 'string' ? material(color) : color);
-  mesh.position.set(...position);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  if (collision) mesh.userData.cameraBlocker = true;
-  scene.add(mesh);
-  if (collision) {
-    const [w, h, d] = size;
-    world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(...position).setFriction(0.8), world.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
-  }
-  return mesh;
+function createBoxes(instances: StaticInstances, world: RAPIER.World) {
+  const cube = new THREE.BoxGeometry();
+  const paint = material('#ffffff');
+  const transform = new THREE.Object3D();
+  return (size: [number, number, number], position: [number, number, number],
+          finish: string | THREE.Material, collision = false, tilt = 0) => {
+    transform.position.set(...position);
+    transform.scale.set(...size);
+    transform.rotation.z = tilt;
+    if (typeof finish === 'string') {
+      instances.add(cube, paint, transform, new THREE.Color(finish), collision);
+    } else {
+      instances.add(cube, finish, transform, undefined, collision);
+    }
+    if (collision) {
+      const [w,h,d] = size;
+      world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,h/2,d/2)
+        .setTranslation(...position).setFriction(0.8), world.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
+    }
+  };
 }
 
 // Poly Haven CC0 texture sets. Only the albedo contains sRGB colour data.
@@ -69,23 +71,28 @@ function signTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: number, height = 8): void {
+function palmFactory(instances: StaticInstances, world: RAPIER.World) {
   const trunkMaterial = material('#66513b', 0.92);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, height, 8, 6), trunkMaterial);
+  const trunkGeometry = new THREE.CylinderGeometry(0.22, 0.42, 1, 8, 1);
+  const trunk = new THREE.Object3D();
+  const frond = new THREE.Object3D();
+  const ribs = new Map<number, THREE.TubeGeometry>();
+  const placeTrunk = (x: number, z: number, height: number) => {
   trunk.position.set(x, height / 2, z);
-  trunk.castShadow = true;
-  trunk.receiveShadow = true;
-  scene.add(trunk);
+  trunk.scale.y = height;
+  instances.add(trunkGeometry, trunkMaterial, trunk, undefined, true);
   world.createCollider(
     RAPIER.ColliderDesc.cylinder(height / 2, 0.35).setTranslation(x, height / 2, z),
     world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),
   );
+  };
   const leafMaterial = material('#ffffff', 0.9);
   const leafTipMaterial = material('#476846', 0.9);
   const leafletGeometry = new THREE.ConeGeometry(0.15, 1, 4);
-  const leafletInstances = new THREE.InstancedMesh(leafletGeometry, leafMaterial, 9 * 12 * 2);
   const leafDummy = new THREE.Object3D();
-  let leafletIndex = 0;
+  const colors = [new THREE.Color('#476846'), new THREE.Color('#294b36')];
+  return (x: number, z: number, height: number) => {
+  placeTrunk(x, z, height);
   for (let i = 0; i < 9; i++) {
     const angle = (i / 9) * Math.PI * 2;
     const length = 3.1 + (i % 3) * 0.25;
@@ -94,10 +101,9 @@ function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: numbe
       new THREE.Vector3(Math.cos(angle) * length * 0.45, 2.2, Math.sin(angle) * length * 0.45),
       new THREE.Vector3(Math.cos(angle) * length, -2.1, Math.sin(angle) * length),
     );
-    const frond = new THREE.Mesh(new THREE.TubeGeometry(curve, 9, 0.035, 4, false), leafTipMaterial);
+    if (!ribs.has(i)) ribs.set(i, new THREE.TubeGeometry(curve, 9, 0.035, 4, false));
     frond.position.set(x, height, z);
-    frond.castShadow = true;
-    scene.add(frond);
+    instances.add(ribs.get(i)!, leafTipMaterial, frond);
     const leafletCount = 12;
     for (let j = 1; j <= leafletCount; j++) {
       const t = j / (leafletCount + 1);
@@ -107,30 +113,24 @@ function createPalm(scene: THREE.Scene, world: RAPIER.World, x: number, z: numbe
         leafDummy.position.set(x + point.x + Math.cos(angle + side * 0.9) * leafletLength * 0.42, height + point.y - leafletLength * 0.25, z + point.z + Math.sin(angle + side * 0.9) * leafletLength * 0.42);
         leafDummy.rotation.set(Math.sin(angle + side * 0.9) * 0.8, 0, -Math.cos(angle + side * 0.9) * 0.8);
         leafDummy.scale.set(1, leafletLength, 1);
-        leafDummy.updateMatrix();
-        leafletInstances.setMatrixAt(leafletIndex, leafDummy.matrix);
-        leafletInstances.setColorAt(leafletIndex, j % 2 ? new THREE.Color('#294b36') : new THREE.Color('#476846'));
-        leafletIndex++;
+        instances.add(leafletGeometry, leafMaterial, leafDummy, colors[j % 2]);
       }
     }
   }
-  leafletInstances.count = leafletIndex;
-  leafletInstances.castShadow = true;
-  leafletInstances.receiveShadow = true;
-  scene.add(leafletInstances);
+  };
 }
 
-function createRailing(scene: THREE.Scene, world: RAPIER.World, x1: number, x2: number, z: number): void {
+function createRailing(box: ReturnType<typeof createBoxes>, world: RAPIER.World, x1: number, x2: number, z: number): void {
   const railMat = material('#aeb5b4', 0.34, 0.65);
   const count = Math.floor((x2 - x1) / 0.55);
   world.createCollider(RAPIER.ColliderDesc.cuboid((x2-x1)/2, 0.75, 0.06)
     .setTranslation((x1+x2)/2, 0.75, z));
   for (let i = 0; i <= count; i++) {
     const x = x1 + (x2 - x1) * (i / count);
-    box(scene, world, [0.07, 1.35, 0.07], [x, 0.82, z], railMat, false);
+    box([0.07, 1.35, 0.07], [x, 0.82, z], railMat, false);
   }
-  box(scene, world, [x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 1.48, z], railMat, false);
-  box(scene, world, [x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 0.2, z], railMat, false);
+  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 1.48, z], railMat, false);
+  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 0.2, z], railMat, false);
 }
 
 function createSign(scene: THREE.Scene): void {
@@ -179,6 +179,9 @@ function createGarden(scene: THREE.Scene): void {
 }
 
 export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void {
+  const instances = new StaticInstances();
+  const box = createBoxes(instances, world);
+  const createPalm = palmFactory(instances, world);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(190, 130), material('#68715d', 1));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -0.12, 26);
@@ -195,30 +198,30 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   road.receiveShadow = true;
   scene.add(road);
   const shoulder = surface('brown_mud_02', 25, 0.45);
-  box(scene, world, [180, 0.18, 3.2], [0, -0.085, 7.9], shoulder);
-  box(scene, world, [180, 0.18, 3.2], [0, 0.02, 50.1], shoulder);
+  box([180, 0.18, 3.2], [0, -0.085, 7.9], shoulder);
+  box([180, 0.18, 3.2], [0, 0.02, 50.1], shoulder);
   const marking = material('#ded8bd', 0.8);
   for (const z of [11.2, 18.5, 39.5, 46.8]) {
-    for (let x = -87; x < 88; x += 16) box(scene, world, [8, 0.025, 0.14], [x, 0.015, z], marking);
+    for (let x = -87; x < 88; x += 16) box([8, 0.025, 0.14], [x, 0.015, z], marking);
   }
   for (const z of [10, 27.5, 30.5, 48])
-    box(scene, world, [179,0.006,0.16], [0,0.014,z], marking);
+    box([179,0.006,0.16], [0,0.014,z], marking);
   for (const z of [23,35]) {
     for (let x=-86;x<86;x+=12)
-      box(scene,world,[4,0.006,0.14],[x,0.014,z],marking);
+      box([4,0.006,0.14],[x,0.014,z],marking);
   }
   const median = material('#6b6b61');
   for (const side of [-1, 1]) {
-    box(scene, world, [85, 0.34, 2.2], [side * 47.5, 0.12, 29], median, true);
+    box([85, 0.34, 2.2], [side * 47.5, 0.12, 29], median, true);
   }
   const medianTop = material('#243015');
   for (const side of [-1, 1]) {
-    box(scene, world, [85, 0.06, 1.9], [side * 47.5, 0.31, 29], medianTop);
+    box([85, 0.06, 1.9], [side * 47.5, 0.31, 29], medianTop);
   }
 
   const block = (x:number, y:number, z:number, w:number, h:number, d:number,
-    finish:string | THREE.Material, solid = false) =>
-    box(scene, world, [w,h,d], [x,y,z], finish, solid);
+    finish:string | THREE.Material, solid = false, tilt = 0) =>
+    box([w,h,d], [x,y,z], finish, solid, tilt);
 
   const concrete = surface('concrete_wall_004', 2, 2, '#fff1d9');
   const stone = surface('concrete_wall_004', 3, 0.45, '#e8c8a7');
@@ -281,17 +284,17 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       block(x,y,-10,2.68,0.33,3.28,'#847666');
     block(x-side*1.15,5,-8.3,0.32,10,0.3,stone);
     for (const [y,h,finish] of [[11,1.65,stone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
-      block(side*10,y,-9.6,16.5,h,2,finish).rotation.z = -side*0.19;
+      block(side*10,y,-9.6,16.5,h,2,finish,false,-side*0.19);
     block(side*54.5,2.3,-10,71,4.6,1,'#978772',true);
     block(side*54.5,4.65,-10,71,0.2,1.3,slate);
     for (let i=0;i<10;i++)
-      createPalm(scene,world,side*(21+i*6),-13-(i%3),7+i%5);
+      createPalm(side*(21+i*6),-13-(i%3),7+i%5);
   }
   block(0,0.17,-1,22,0.34,4.1,'#333b32',true);
-  createRailing(scene,world,-11,11,1.05);
+  createRailing(box,world,-11,11,1.05);
   createGarden(scene);
   for (const x of [-9,-7.6,7.6,9])
-    createPalm(scene,world,x,-2,Math.abs(x)>8 ? 10 : 11.6);
+    createPalm(x,-2,Math.abs(x)>8 ? 10 : 11.6);
 
   // Layered tree crowns break up the skyline behind the perimeter wall.
   const foliage = new THREE.InstancedMesh(
@@ -407,4 +410,5 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   for (const x of [-92,92]) block(x,3,20,2,6,120,slate,true);
   for (const z of [-37,72]) block(0,3,z,188,6,2,slate,true);
+  instances.flush(scene);
 }
