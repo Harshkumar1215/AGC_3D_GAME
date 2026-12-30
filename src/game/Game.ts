@@ -121,7 +121,7 @@ export class Game {
     const playerPosition = this.player.position();
     const lookTarget = playerPosition.clone().add(new THREE.Vector3(0, 2.25, 0));
     const horizontal = new THREE.Vector3(Math.sin(this.cameraYaw), 0, Math.cos(this.cameraYaw));
-    const desiredOffset = horizontal.multiplyScalar(this.cameraDistance).add(new THREE.Vector3(0, 2.7, 0));
+    const desiredOffset = horizontal.multiplyScalar(this.cameraDistance).add(new THREE.Vector3(0, 1.8, 0));
     const desiredDirection = desiredOffset.clone().normalize();
     this.raycaster.set(lookTarget, desiredDirection);
     this.raycaster.far = this.targetCameraDistance;
