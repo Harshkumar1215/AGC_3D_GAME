@@ -214,14 +214,12 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     finish:string | THREE.Material, solid = false) =>
     box(scene, world, [w,h,d], [x,y,z], finish, solid);
 
-  const stone = material('#c6a882');
-  const slate = material('#383432');
+  const concrete = surface('concrete_wall_004', 2, 2, '#fff1d9');
+  const stone = surface('concrete_wall_004', 3, 0.45, '#e8c8a7');
+  const slate = surface('concrete_wall_004', 1, 2, '#655d58');
   const glass = material('#32484e', 0.13, 0.48);
-  const grit = asphaltTexture();
-  grit.repeat.set(14,4);
-  block(0,-0.05,-14,180,0.1,47,new THREE.MeshStandardMaterial({
-    map: grit, color:'#dbbd9a', emissive:'#665443'
-  }));
+  const soil = surface('brown_mud_02', 22, 5.75, '#f4e8d9');
+  block(0,-0.05,-14,180,0.1,46.6,soil);
 
   // Recessed guardhouse and two clear vehicle lanes.
   block(0,8,-13,12,16,7,concrete,true);
