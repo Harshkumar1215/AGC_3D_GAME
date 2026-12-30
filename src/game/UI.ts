@@ -111,16 +111,39 @@ export class GameUI {
     });
     document.querySelector('#camera-button')?.addEventListener('click', () => this.callbacks.onCameraReset());
     document.querySelector('#mobile-camera-button')?.addEventListener('click', () => this.callbacks.onCameraReset());
-    document.querySelector('#fullscreen-button')?.addEventListener('click', () => {
-      if (document.fullscreenElement) void document.exitFullscreen();
-      else void document.documentElement.requestFullscreen();
+    const button = document.querySelector<HTMLButtonElement>('#fullscreen-button')!;
+    const orientation = screen.orientation as ScreenOrientation & {
+      lock?: (mode: 'landscape') => Promise<void>;
+    };
+    const hint = () => {
+      const toast = document.querySelector<HTMLElement>('#toast')!;
+      toast.textContent = innerHeight > innerWidth
+        ? 'Rotate your phone sideways for landscape play'
+        : 'For fullscreen, add the game to your home screen';
+      toast.style.opacity = '1';
+      window.setTimeout(() => toast.style.opacity = '0', 3500);
+    };
+    button.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+          return;
+        }
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        if (matchMedia('(pointer: coarse)').matches) {
+          if (orientation?.lock) await orientation.lock('landscape');
+          else if (innerHeight > innerWidth) hint();
+        }
+      } catch {
+        if (!document.fullscreenElement || innerHeight > innerWidth) hint();
+      }
     });
     document.addEventListener('fullscreenchange', () => {
-      const button = document.querySelector<HTMLElement>('#fullscreen-button');
-      if (button) {
-        button.textContent = document.fullscreenElement ? '↙' : '⛶';
-        button.title = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
-      }
+      const full = Boolean(document.fullscreenElement);
+      if (!full) orientation?.unlock?.();
+      button.textContent = full ? '\u2199' : '\u26f6';
+      button.title = full ? 'Exit fullscreen' : 'Fullscreen';
+      button.setAttribute('aria-label', button.title);
     });
   }
 

@@ -40,7 +40,7 @@ export class Game {
   private cameraDistance = CAMERA_DEFAULT_DISTANCE;
   private targetCameraDistance = CAMERA_DEFAULT_DISTANCE;
   private lastTime = 0;
-  private quality: QualityPreset = 'high';
+  private quality: QualityPreset = matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
   private readonly blockers: THREE.Object3D[] = [];
   private currentSprint = false;
 
@@ -125,7 +125,9 @@ export class Game {
       this.cameraHeight = CAMERA_DEFAULT_HEIGHT;
       this.pitch = -0.035;
     });
+    document.querySelector<HTMLSelectElement>('#quality-select')!.value = this.quality;
     this.applyQuality(this.quality);
+    new ResizeObserver(this.resize).observe(this.root);
 
     window.addEventListener('resize', this.resize);
     this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: true });

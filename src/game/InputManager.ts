@@ -109,34 +109,49 @@ export class InputManager {
     const pad = document.querySelector<HTMLElement>('#joystick');
     const knob = document.querySelector<HTMLElement>('#joystick-knob');
     if (!pad || !knob) return;
+    let active: number | null = null;
+    let cx = 0, cy = 0, radius = 1;
     const move = (event: PointerEvent) => {
-      const rect = pad.getBoundingClientRect();
-      const radius = rect.width * 0.32;
-      const dx = event.clientX - (rect.left + rect.width / 2);
-      const dy = event.clientY - (rect.top + rect.height / 2);
-      const magnitude = Math.min(1, Math.hypot(dx, dy) / radius);
-      const angle = Math.atan2(dy, dx);
-      const x = Math.cos(angle) * magnitude;
-      const y = Math.sin(angle) * magnitude;
-      this.joystickX = x;
-      this.joystickY = -y;
-      knob.style.transform = `translate(${x * radius}px, ${y * radius}px)`;
+      if (event.pointerId !== active) return;
+      const dx = event.clientX - cx, dy = event.clientY - cy;
+      const distance = Math.hypot(dx, dy);
+      const scale = 1 / Math.max(radius, distance);
+      const x = dx * scale, y = dy * scale;
+      // Filter tiny thumb movements without losing proportional walking speed.
+      const magnitude = Math.min(1, distance/radius);
+      const gain = magnitude <= 0.06 ? 0 : (magnitude-0.06)/(0.94*magnitude);
+      this.joystickX = x * gain;
+      this.joystickY = -y * gain;
+      knob.style.transform = 'translate3d(' + x*radius + 'px,' + y*radius + 'px,0)';
     };
-    pad.addEventListener('pointerdown', (event) => {
+    pad.addEventListener('pointerdown', event => {
+      if (active !== null) return;
       event.preventDefault();
-      pad.setPointerCapture(event.pointerId);
+      const rect = pad.getBoundingClientRect();
+      cx = rect.left + rect.width/2;
+      cy = rect.top + rect.height/2;
+      radius = Math.max(1, (rect.width - knob.offsetWidth)/2);
+      active = event.pointerId;
+      pad.setPointerCapture(active);
+      pad.classList.add('held');
       move(event);
     });
-    pad.addEventListener('pointermove', (event) => {
-      if (pad.hasPointerCapture(event.pointerId)) move(event);
-    });
     const reset = () => {
-      this.joystickX = 0;
-      this.joystickY = 0;
+      active = null;
+      this.joystickX = this.joystickY = 0;
+      pad.classList.remove('held');
       knob.style.transform = '';
     };
-    pad.addEventListener('pointerup', reset);
-    pad.addEventListener('pointercancel', reset);
+    const release = (event: PointerEvent) => {
+      if (active === event.pointerId) reset();
+    };
+    pad.addEventListener('pointermove', move);
+    pad.addEventListener('pointerup', release);
+    pad.addEventListener('pointercancel', release);
+    pad.addEventListener('lostpointercapture', release);
+    window.addEventListener('blur', reset);
+    window.addEventListener('resize', reset);
+    document.addEventListener('visibilitychange', reset);
   }
 
   private isTouchDevice(): boolean {
