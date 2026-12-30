@@ -189,7 +189,7 @@ export class GameUI {
     c.fillRect(0, py(29), w * 0.42, 2);
     c.fillRect(w * 0.58, py(29), w * 0.42, 2);
     c.fillStyle = '#53714f';
-    c.fillRect(px(-11), py(0), px(11) - px(-11), 4);
+    c.fillRect(px(-8), py(0), px(8) - px(-8), 4);
     c.fillStyle = '#bb9c78';
     for (const x of [-pierX,0,pierX]) c.fillRect(px(x)-2, py(-10), 4, 4);
     c.fillStyle = '#c9c4b5';

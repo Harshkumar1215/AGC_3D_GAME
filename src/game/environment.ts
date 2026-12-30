@@ -124,16 +124,16 @@ function palmFactory(instances: StaticInstances, world: RAPIER.World) {
 }
 
 function createRailing(box: ReturnType<typeof createBoxes>, world: RAPIER.World, x1: number, x2: number, z: number): void {
-  const railMat = material('#aeb5b4', 0.34, 0.65);
-  const count = Math.floor((x2 - x1) / 0.55);
-  world.createCollider(RAPIER.ColliderDesc.cuboid((x2-x1)/2, 0.75, 0.06)
-    .setTranslation((x1+x2)/2, 0.75, z));
+  const railMat = material('#e0e1db', 0.4, 0.34);
+  const count = Math.floor((x2 - x1) / 0.42);
+  world.createCollider(RAPIER.ColliderDesc.cuboid((x2-x1)/2, 1.14, 0.06)
+    .setTranslation((x1+x2)/2, 1.14, z));
   for (let i = 0; i <= count; i++) {
     const x = x1 + (x2 - x1) * (i / count);
-    box([0.07, 1.35, 0.07], [x, 0.82, z], railMat, false);
+    box([0.055, 1.93, 0.055], [x, 1.33, z], railMat, false);
   }
-  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 1.48, z], railMat, false);
-  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 0.2, z], railMat, false);
+  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 2.3, z], railMat, false);
+  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 0.36, z], railMat, false);
 }
 
 function createSign(scene: THREE.Scene): void {
@@ -157,7 +157,7 @@ function createGarden(scene: THREE.Scene): void {
   const shrubs = new THREE.InstancedMesh(shrubGeometry, shrubMaterial, 62);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 62; i++) {
-    const x = -10.5 + i * 0.344;
+    const x = -7.65 + i * 0.25;
     const z = -0.1 - (i % 4) * 0.28;
     dummy.position.set(x, 0.65 + (i % 3) * 0.12, z);
     dummy.scale.set(0.75 + (i % 3) * 0.11, 0.55 + (i % 4) * 0.09, 0.7 + (i % 2) * 0.12);
@@ -171,7 +171,7 @@ function createGarden(scene: THREE.Scene): void {
   scene.add(shrubs);
   const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.55, 4), material('#5e7548'), 90);
   for (let i = 0; i < 90; i++) {
-    dummy.position.set(-10 + (i * 37 % 200) / 10, 0.56, -2.6 + (i % 6) * 0.45);
+    dummy.position.set(-7.5 + (i * 37 % 150) / 10, 0.56, -2.6 + (i % 6) * 0.45);
     dummy.scale.set(0.55, 0.55 + (i % 5) * 0.12, 0.55);
     dummy.rotation.set(0, i * 1.7, (i % 7 - 3) * 0.06);
     dummy.updateMatrix();
@@ -283,14 +283,20 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   mirror.visible=false;
   scene.add(mirror);
 
-  // A single shallow pier carries the sign and matches the two end piers.
+  const sandstone = material('#ac8c75');
+  const inset = material('#37353a');
+  const steelGate = material('#d9d9cf',0.32,0.43);
   function gatePier(x:number,z:number) {
-    block(x,4.9,z,2.6,9.8,3.2,slate,true);
-    for (let y=0.5;y<10;y+=1)
-      block(x,y,z,2.68,0.33,3.28,'#847666');
+    block(x,4.9,z,2.64,9.8,3.2,sandstone,true);
+    for (let y=0.35;y<9.5;y+=0.94) {
+      block(x,y,z,2.68,0.24,3.24,inset);
+      block(x,y+0.19,z,2.68,0.055,3.24,inset);
+      block(x,y+0.55,z,2.66,0.018,3.22,slate);
+    }
+    block(x,9.94,z,2.68,0.32,3.24,sandstone);
   }
   // Shallow striped plinth, with the same 3.2 m depth as the outer piers.
-  const sandstone = material('#8b6550');
+
   block(0,2.56,-10.45,8,5.12,3.2,sandstone,true);
   block(0,5.28,-10.1,9,0.32,3.9,'#725435');
   for (let y=0.4;y<5;y+=0.45)
@@ -318,19 +324,54 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   for (const side of [-1,1]) {
     const x = side * pierX;
     gatePier(x,-10);
-    block(x-side*1.15,5,-8.3,0.32,10,0.3,stone);
-    for (const [y,h,finish] of [[11,1.65,stone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
+    for (let j=0;j<6;j++)
+      block(side*(4.3+j*1.53),11-(4.3+j*1.53-7.85)*Math.tan(0.25),-8.58,0.028,1.62,0.035,inset,false,-side*0.25);
+    for (const [y,h,finish] of [[11,1.65,sandstone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
       block(side*7.85,y,-9.6,12.25,h,2,finish,false,-side*0.25);
     block(side*52.4,2.3,-10,75.2,4.6,1,'#978772',true);
     block(side*52.4,4.65,-10,75.2,0.2,1.3,slate);
     for (let i=0;i<10;i++)
       createPalm(side*(21+i*6),-13-(i%3),7+i%5);
   }
-  block(0,0.17,-1,22,0.34,4.1,'#333b32',true);
-  createRailing(box,world,-11,11,1.05);
+  // Partly retracted grille leaves leave both routes through the arch open.
+  for (const side of [-1,1]) {
+    const gx=side*5.4;
+    world.createCollider(RAPIER.ColliderDesc.cuboid(1.4,1.55,0.06).setTranslation(gx,1.55,-9));
+    for(let i=0;i<=5;i++) block(side*(4+i*0.56),1.57,-9,0.046,2.94,0.08,steelGate);
+    for(let i=0;i<=15;i++) block(gx,0.12+i*0.193,-9,2.84,0.037,0.07,steelGate);
+    for(const y of [0.14,2.22,3.03]) block(gx,y,-9,2.84,0.074,0.1,steelGate);
+    for(const y of [1.05,2.15,3.25,4.35])
+      block(side*1.9,y,-8.82,3.72,0.17,0.08,inset);
+  }
+  block(0,0.17,-1,16,0.34,4.1,'#435431',true);
+  createRailing(box,world,-8,8,1.05);
   createGarden(scene);
-  for (const x of [-9,-7.6,7.6,9])
-    createPalm(x,-2,Math.abs(x)>8 ? 10 : 11.6);
+  const border=new THREE.BoxGeometry(0.78,0.31,0.34);
+  const borderPart=new THREE.Object3D();
+  const yellow=material('#edb432');
+  const bloom=new THREE.IcosahedronGeometry(0.09,0);
+  const petals=material('#ffffff');
+  for(let i=0;i<20;i++){
+    borderPart.position.set(-7.41+i*0.78,0.16,1.24);
+    instances.add(border,i%2?yellow:inset,borderPart);
+  }
+  for(let i=0;i<90;i++){
+    borderPart.position.set(-7.45+i/6,0.82+0.16*Math.sin(i*4),0.52+0.16*Math.cos(i));
+    instances.add(bloom,petals,borderPart,new THREE.Color(i%3?'#f0b127':'#ce3831'));
+  }
+  for(const side of [-1,1]){
+    createPalm(side*6.45,-2,10.4);
+    createPalm(side*5.1,-0.95,5.4);
+    createPalm(side*2.4,-1.8,3.4);
+  }
+  // Kerbside lamp and approach paving.
+  block(-16.4,5.6,-5,0.15,11.2,0.15,inset,true);
+  block(-15.45,11.54,-5,2.12,0.13,0.13,inset,false,0.37);
+  block(-14.25,11.94,-5,0.85,0.16,0.36,steelGate);
+  for(const side of [-1,1]) {
+    block(side*10.22,0.005,-2.5,4.36,0.035,12.8,'#ada094');
+    for(let j=0;j<18;j++) block(side*10.22,0.024,3.5-j*0.7,4.36,0.003,0.018,'#82776b');
+  }
 
   // Layered tree crowns break up the skyline behind the perimeter wall.
   const growTree=treeFactory(instances);
