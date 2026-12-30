@@ -7,10 +7,18 @@ import { GameUI } from './UI';
 
 type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
 
+const CAMERA_FOV = 65;
+const CAMERA_DEFAULT_DISTANCE = 3.5;
+const CAMERA_MIN_DISTANCE = 2;
+const CAMERA_MAX_DISTANCE = 6;
+const CAMERA_TARGET_HEIGHT = 1.5;
+const CAMERA_DEFAULT_HEIGHT = 2.2;
+const PLAYER_MODEL_GROUND_OFFSET = 0.86;
+
 export class Game {
   private readonly root: HTMLElement;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(72, 1, 0.1, 400);
+  private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
   private readonly entranceDestination = new THREE.Vector3(0, 0.9, -8.4);
   private readonly raycaster = new THREE.Raycaster();
   private renderer!: THREE.WebGLRenderer;
@@ -21,9 +29,9 @@ export class Game {
   private paused = false;
   private previousEscape = false;
   private cameraYaw = 0;
-  private cameraHeight = 1.8;
-  private cameraDistance = 7.2;
-  private targetCameraDistance = 7.2;
+  private cameraHeight = CAMERA_DEFAULT_HEIGHT;
+  private cameraDistance = CAMERA_DEFAULT_DISTANCE;
+  private targetCameraDistance = CAMERA_DEFAULT_DISTANCE;
   private lastTime = 0;
   private quality: QualityPreset = 'high';
   private readonly blockers: THREE.Object3D[] = [];
@@ -47,9 +55,6 @@ export class Game {
 
     this.scene.background = new THREE.Color('#a9b5b7');
     this.scene.fog = new THREE.FogExp2('#a9b5b7', 0.0028);
-    this.camera.position.set(0, 3.2, 68);
-    this.camera.lookAt(0, 1, 61);
-
     const ambient = new THREE.HemisphereLight('#e7efff', '#777568', 1.55);
     this.scene.add(ambient);
     const sun = new THREE.DirectionalLight('#fff0d6', 3.1);
@@ -70,9 +75,22 @@ export class Game {
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     buildEnvironment(this.scene, this.world);
     this.scene.traverse((object) => {
-      if (object.userData.cameraBlocker) this.blockers.push(object);
+      const isSolidCylinder = object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry;
+      if (object.userData.cameraBlocker || isSolidCylinder) this.blockers.push(object);
     });
     this.player = new PlayerController(this.world, this.scene);
+    const initialPosition = this.player.position();
+    const initialGroundY = initialPosition.y - PLAYER_MODEL_GROUND_OFFSET;
+    this.camera.position.set(
+      initialPosition.x,
+      initialGroundY + CAMERA_DEFAULT_HEIGHT,
+      initialPosition.z + CAMERA_DEFAULT_DISTANCE,
+    );
+    this.camera.lookAt(
+      initialPosition.x,
+      initialGroundY + CAMERA_TARGET_HEIGHT,
+      initialPosition.z,
+    );
     this.input = new InputManager(this.renderer.domElement);
     this.ui = new GameUI({
       onPauseChange: (paused) => { this.paused = paused; if (paused && document.pointerLockElement) document.exitPointerLock(); },
@@ -80,8 +98,8 @@ export class Game {
       onSensitivityChange: (sensitivity) => { this.input.sensitivity = sensitivity; },
       onCameraReset: () => {
         this.cameraYaw = this.player.group.rotation.y;
-        this.cameraHeight = 1.8;
-        this.targetCameraDistance = 7.2;
+        this.cameraHeight = CAMERA_DEFAULT_HEIGHT;
+        this.targetCameraDistance = CAMERA_DEFAULT_DISTANCE;
       },
     });
     this.applyQuality(this.quality);
@@ -102,7 +120,11 @@ export class Game {
   };
 
   private readonly onWheel = (event: WheelEvent): void => {
-    this.targetCameraDistance = THREE.MathUtils.clamp(this.targetCameraDistance + event.deltaY * 0.008, 3.2, 13);
+    this.targetCameraDistance = THREE.MathUtils.clamp(
+      this.targetCameraDistance + event.deltaY * 0.004,
+      CAMERA_MIN_DISTANCE,
+      CAMERA_MAX_DISTANCE,
+    );
   };
 
   private readonly frame = (time: number): void => {
@@ -114,7 +136,7 @@ export class Game {
       this.cameraYaw = this.input.readCamera(this.cameraYaw);
       this.cameraHeight = THREE.MathUtils.clamp(
         this.cameraHeight - this.input.readCameraVerticalDelta() * 0.008,
-        0.8,
+        1.7,
         4.2,
       );
       const movement = this.input.movement();
@@ -137,17 +159,33 @@ export class Game {
 
   private updateCamera(dt: number): void {
     const playerPosition = this.player.position();
-    const lookTarget = playerPosition.clone().add(new THREE.Vector3(0, 2.25, 0));
+    const groundY = playerPosition.y - PLAYER_MODEL_GROUND_OFFSET;
+    const lookTarget = new THREE.Vector3(
+      playerPosition.x,
+      groundY + CAMERA_TARGET_HEIGHT,
+      playerPosition.z,
+    );
     const horizontal = new THREE.Vector3(Math.sin(this.cameraYaw), 0, Math.cos(this.cameraYaw));
-    const desiredOffset = horizontal.multiplyScalar(this.cameraDistance).add(new THREE.Vector3(0, this.cameraHeight, 0));
+    const verticalOffset = this.cameraHeight - CAMERA_TARGET_HEIGHT;
+    const desiredOffset = horizontal.clone().multiplyScalar(this.targetCameraDistance);
+    desiredOffset.y = verticalOffset;
+    const desiredLength = desiredOffset.length();
     const desiredDirection = desiredOffset.clone().normalize();
     this.raycaster.set(lookTarget, desiredDirection);
-    this.raycaster.far = this.targetCameraDistance;
+    this.raycaster.far = desiredLength;
     const hit = this.raycaster.intersectObjects(this.blockers, true)[0];
-    const allowedDistance = hit ? Math.max(2.1, hit.distance - 0.35) : this.targetCameraDistance;
-    this.cameraDistance += (allowedDistance - this.cameraDistance) * Math.min(1, dt * 8);
-    const destination = lookTarget.clone().add(desiredDirection.multiplyScalar(this.cameraDistance));
-    this.camera.position.lerp(destination, Math.min(1, dt * 7));
+    const allowedLength = hit ? Math.max(0.35, hit.distance - 0.25) : desiredLength;
+    const allowedHorizontalDistance = Math.min(
+      this.targetCameraDistance,
+      allowedLength * this.targetCameraDistance / desiredLength,
+    );
+    const distanceDamping = 1 - Math.exp(-dt * (hit ? 22 : 5));
+    this.cameraDistance += (allowedHorizontalDistance - this.cameraDistance) * distanceDamping;
+    const cameraOffset = horizontal.multiplyScalar(this.cameraDistance);
+    cameraOffset.y = verticalOffset;
+    const destination = lookTarget.clone().add(cameraOffset);
+    const followDamping = 1 - Math.exp(-dt * 12);
+    this.camera.position.lerp(destination, followDamping);
     this.camera.lookAt(lookTarget);
   }
 
