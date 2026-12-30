@@ -759,7 +759,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     const plaque=new THREE.Mesh(new THREE.PlaneGeometry(8,1),new THREE.MeshBasicMaterial({map}));
     if (serviceBlock) {
       plaque.rotation.y = -Math.PI/2;
-      plaque.position.set(x-w/2-2.26,3.4,-d);
+      block(x-w/2-2.18,3.4,-d,0.16,1.04,8.04,slate);
+      plaque.position.set(x-w/2-2.27,3.4,-d);
     } else plaque.position.set(x,3.95,front+1);
     scene.add(plaque);
   }
