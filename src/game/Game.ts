@@ -99,6 +99,8 @@ export class Game {
     });
     this.traffic = new Traffic(this.scene, this.world);
     this.player = new PlayerController(this.world, this.scene);
+    // Populate the physics query structures before the first ground check.
+    this.world.step();
     const initialPosition = this.player.position();
     const initialGroundY = initialPosition.y - PLAYER_MODEL_GROUND_OFFSET;
     this.camera.position.set(
