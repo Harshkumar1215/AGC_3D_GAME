@@ -37,12 +37,12 @@ export function makeHand() {
     for(let j=0;j<sides;j++){
       const theta=2*Math.PI*j/sides;
       const x=w*Math.cos(theta),v=Math.sin(theta);
-      const arch=1.9*Math.cos((x+11)*Math.PI/11.5)*Math.max(0,v)*THREE.MathUtils.smoothstep(d,15,80);
+      const arch=2.35*Math.cos((x+11)*Math.PI/11.5)*Math.max(0,v)*THREE.MathUtils.smoothstep(d,15,80);
       const taper=d>65?Math.pow(x/49,2)*(x>0?11:4)*(d-65)/33:0;
-      const y=cy+h*Math.sign(v)*Math.pow(Math.abs(v),0.72)+arch;
+      const y=cy+h*Math.sign(v)*Math.pow(Math.abs(v),0.83)+arch;
       const tendon = Math.cos((x+11)*Math.PI/11.5)*Math.max(0,v)*Math.sin(Math.PI*THREE.MathUtils.clamp(d/96,0,1));
       vertex(x,y+tendon*1.2,-d+taper,0,THREE.MathUtils.smoothstep(d,-24,22),
-        0.89+0.11*v+arch*0.036+tendon*0.05);
+        0.86+0.14*v+arch*0.048+tendon*0.06);
     }
     if(k)join(sides);
   }
@@ -78,9 +78,9 @@ export function makeHand() {
         const theta=2*Math.PI*j/sides;
         const v=Math.sin(theta);
         const width=radius*r;
-        const crease=(k===6||k===8||k===11)?0.115:0;
+        const crease=(k===6||k===8||k===11)?0.16:0;
         vertex(x+width*Math.cos(theta),y+width*v*0.94,-depth-d,
-          first+Number(distal),mix,(0.86+0.14*v-crease)*(k<3?0.91:1));
+          first+Number(distal),mix,(0.80+0.20*v-crease)*(k<3?0.91:1));
       }
       if(k)join(sides);
     }

@@ -63,8 +63,13 @@ export function finish(geo:THREE.BufferGeometry,kind:Finish) {
       roughness=(kind==='leather'?155:218)+grain*48;
       height=128+grain*57+weave*75;
     }
-    albedo.set([byte(brightness+red),byte(brightness),byte(brightness+blue),255],p);
-    relief.set([byte(height),byte(roughness),0,255],p);
+    albedo[p]=byte(brightness+red);
+    albedo[p+1]=byte(brightness);
+    albedo[p+2]=byte(brightness+blue);
+    albedo[p+3]=255;
+    relief[p]=byte(height);
+    relief[p+1]=byte(roughness);
+    relief[p+3]=255;
   }
   const detail=texture(relief,size);
   const mat=new THREE.MeshStandardMaterial({

@@ -71,14 +71,21 @@ function jacket(){
     }
   }
   // Offset alternating teeth along the two zipper tapes.
-  for(let i=0;i<50;i++){
-    const y=0.035+i*0.007;
+  for(let i=0;i<91;i++){
+    const y=-0.034+i*0.0055;
     const k=rows.findIndex(row=>row[0]<y);
     const [ay,,ad,az]=rows[k-1], [by,,bd,bz]=rows[k];
     const z=THREE.MathUtils.lerp(az-ad,bz-bd,(ay-y)/(ay-by));
-    parts.push(panel('#8e9396',0.006,0.003,0.003,i%2?0.003:-0.003,y,z-0.014,0.0008));
+    parts.push(panel('#74797e',0.006,0.0035,0.003,i%2?0.002:-0.002,y,z-0.014,0.0008));
+    for(const side of [-1,1]){
+      const stitch=new THREE.BoxGeometry(0.0013,0.0034,0.001);
+      stitch.translate(side*0.009,y,z-0.009);
+      stitch.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(stitch.attributes.position.count*3).fill(0.135),3));
+      parts.push(stitch);
+    }
   }
-  parts.push(panel('#bcb7a9',0.014,0.041,0.007,0,0.304,-0.068));
+  parts.push(panel('#bcb7a9',0.014,0.041,0.007,0,0.304,-0.068),
+    panel('#252933',0.006,0.018,0.002,0,0.299,-0.072,0.001));
   for(const side of [-1,1]){
     const cord=new THREE.CatmullRomCurve3([
       new THREE.Vector3(side*0.056,0.44,-0.004),new THREE.Vector3(side*0.07,0.36,-0.046),
