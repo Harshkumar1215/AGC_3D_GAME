@@ -1,7 +1,10 @@
 // Metres in a north-up plan. X increases west, depth increases south (-Z).
-export const start = 12.05; // rear face of the existing gate
+export const start = 12.05; // original gate datum for the road and Law College
 export const gateSpan = 30;
 export const cabinWidth = 8;
+export const cabinFront = start - 3.2;
+export const cabinDepth = 3.2 * 1.5;
+export const cabinCenter = cabinFront + cabinDepth/2;
 export const pierX = gateSpan/2 - 2.68/2;
 const lawLength = 45;
 export const junction = start + 175;
@@ -81,6 +84,7 @@ export function mapSvg() {
   <polygon points="${outline.map(([x,d])=>-x+','+d).join(' ')}" fill="#365149" stroke="#ff8a36" stroke-width="2"/>
   ${lawns.map(([,x,d,w,h])=>rect([x,d,w,h],'#578452')).join('')}
   ${rect([0,10,gateSpan,1],'#f4be78')}
+  ${rect([0,cabinCenter,cabinWidth,cabinDepth],'#bb9c78')}
   ${rect(lawWall,'#f4be78')}
   ${rect(parking,'#777777')}
   ${paths.map(r=>rect(r,r===lawPath || r===servicePath ? '#96a5ae' : '#ebcf99')).join('')}

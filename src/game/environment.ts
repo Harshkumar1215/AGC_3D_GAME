@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
+import { cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -292,10 +292,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     }
     block(x,9.94,z,2.68,0.32,3.24,sandstone);
   }
-  // Shallow striped plinth, with the same 3.2 m depth as the outer piers.
-
-  block(0,2.56,-10.45,cabinWidth,5.12,3.2,sandstone,true);
-  block(0,5.28,-10.1,9,0.32,3.9,'#725435');
+  // Keep the street face and canopy overhang fixed as the office extends inward.
+  block(0,2.56,-cabinCenter,cabinWidth,5.12,cabinDepth,sandstone,true);
+  block(0,5.28,-cabinCenter+0.35,9,0.32,cabinDepth+0.7,'#725435');
   for (let y=0.4;y<5;y+=0.45)
     block(0,y,-8.84,cabinWidth,0.035,0.04,slate);
   // Service window facing the inbound lane, clear of the sliding grille.
@@ -307,11 +306,12 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   block(-cabinEdge-0.13,1.06,-10.6,0.26,0.08,2.32,slate);
   for (const i of [-1,0,1]) {
     const top = i===0 ? 8.25 : 8.9;
-    const z = i===0 ? -10.29 : -10.45;
-    block(i*2.5,(5.44+top)/2,z,2.34,top-5.44,2.9,sandstone);
+    const front = i===0 ? -8.84 : -9;
+    const depth = i===0 ? 2.9*1.5 : 2.9;
+    block(i*2.5,(5.44+top)/2,front-depth/2,2.34,top-5.44,depth,sandstone,i===0);
     for(let y=5.8;y<top-0.15;y+=0.9)
       for(const delta of [0,0.16])
-        block(i*2.5,y+delta,z+1.46,2.35,0.1,0.04,slate);
+        block(i*2.5,y+delta,front+0.01,2.35,0.1,0.04,slate);
   }
   const backing = new THREE.Mesh(new THREE.CylinderGeometry(4.26,4.26,0.4,96),slate);
   backing.rotation.x = Math.PI/2;
@@ -355,7 +355,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   const railLevels = [topRail/2,topRail];
   const fencePost = (x:number,z:number) =>
     block(x,fenceHeight/2,z,postWidth,fenceHeight,postWidth,fenceGreen);
-  const frontZ = -2.95, cabinFace = -10.45 + 3.2/2;
+  const frontZ = -2.95, cabinFace = -cabinFront;
   const sideLength = frontZ - cabinFace;
   const halfSpan = cabinEdge - railWidth/2;
   const frontBays = Math.ceil(2*halfSpan/3);
