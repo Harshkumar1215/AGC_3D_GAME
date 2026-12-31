@@ -181,13 +181,13 @@ function createGarden(scene: THREE.Scene): void {
 // Two hinged leaves per lane. Both swing toward negative Z (campus).
 function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
   const hingeZ=-pierRear;
+  const bottom=0.19, top=3.22, mid=(bottom+top)/2;
   function makeLeaf(length:number) {
     const bars:THREE.BoxGeometry[]=[];
     function bar(x:number,y:number,width:number,height:number,depth:number){
       bars.push(new THREE.BoxGeometry(width,height,depth).translate(x,y,0));
     }
     // Stainless frame, twin kick rails and closely spaced horizontal slats.
-    const bottom=0.19, top=3.22, mid=(bottom+top)/2;
     for(const x of [0.045,length-0.045]) bar(x,mid,0.09,top-bottom,0.105);
     bar(length/2,mid,0.048,top-bottom,0.082);
     for(let i=1;i<19;i++){
@@ -417,6 +417,11 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   createSign(scene);
   for (const {side,x,width} of gatePiers) {
     gatePier(x,width);
+    if (side===-1) {
+      // Bridge the hinge offset on the fence side without occupying the swing.
+      for(const y of [0.42,1.54,2.91])
+        block(x+width/2+0.05,y,-pierRear+0.055,0.2,0.18,0.11,steelGate);
+    }
     for (let j=0;j<6;j++)
       block(gateX+side*(4.3+j*1.53),11-(4.3+j*1.53-7.85)*Math.tan(0.25),-8.58,0.028,1.62,0.035,inset,false,-side*0.25);
     for (const [y,h,finish] of [[11,1.65,sandstone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
