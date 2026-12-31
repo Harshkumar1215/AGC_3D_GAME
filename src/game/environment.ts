@@ -349,8 +349,10 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   block(0,0.17,-5,cabinWidth,0.34,4.1,'#435431',true);
   // Match the Law College fence. Keep the corner posts inside the cabin width.
   const fenceGreen = '#355340';
-  const postWidth = 0.055, railWidth = 0.07, fenceHeight = 1.1;
-  const railLevels = [0.52,1.04];
+  const postWidth = 0.055, railWidth = 0.07;
+  const fenceHeight = 0.89 + 0.43; // Standing capsule centre plus jacket shoulder offset.
+  const topRail = fenceHeight - railWidth/2;
+  const railLevels = [topRail/2,topRail];
   const fencePost = (x:number,z:number) =>
     block(x,fenceHeight/2,z,postWidth,fenceHeight,postWidth,fenceGreen);
   const frontZ = -2.95, cabinFace = -10.45 + 3.2/2;
@@ -597,6 +599,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   tiledWalk((21+lawEnd)/2,lawEnd-21,-3);
   tiledWalk(servicePath[1],servicePath[3],servicePath[0]+servicePath[2]/2);
   for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
+  fenceCollider(-15.3,-42,railWidth,40);
   for(let d=22;d<63;d+=3) fencePost(-15.3,-d);
   for(const y of railLevels) block(-15.3,y,-42,railWidth,railWidth,40,fenceGreen);
   const [parkX,parkD,parkW,parkH] = parking;
