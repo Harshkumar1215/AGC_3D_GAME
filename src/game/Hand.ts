@@ -82,7 +82,7 @@ export function makeHand() {
     const rows=[[13,0.28],[12,0.49],[10,0.57],[6,0.56],[4,0.51],[3,0.38]];
     for(const [k,[offset,w]] of rows.entries()){
       for(let j=0;j<=8;j++){
-        const u=(j-4)/4;
+        const u=(4-j)/4;
         vertex(x+radius*w*u,y+radius*(0.785-0.18*u*u-0.018*Math.max(0,7-offset)),
           -depth-end+offset,first+1,1,k===5?1.19:k===0?0.76:0.96,true);
       }
