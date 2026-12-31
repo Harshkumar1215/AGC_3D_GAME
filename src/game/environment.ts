@@ -660,7 +660,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const seam='#887e70';
   block(-10.2,0.008,-15.05,10.2,0.027,6.0,driveway);
   block(-3.625,0.008,-15.85,2.95,0.027,4.4,driveway);
-  block(-5.05,0.008,-12.85,2.1,0.027,1.6,driveway);
+  block(-4.55,0.008,-12.85,1.1,0.027,1.6,driveway);
   block((-15.3+kerbEdge)/2,0.008,-40.55,15.3+kerbEdge,0.027,45,driveway);
   for(let d=13.65;d<63;d+=2.2){
     const end=d<18.05?-2.15:kerbEdge;
@@ -713,7 +713,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   for(let j=0;j<=4;j++) fencePost(fenceX,-pierRear-j*runLength/4);
   for(const y of railLevels){
     block(fenceX,y,midZ,railWidth,railWidth,runLength,fenceGreen);
-    block((fenceX-15.3)/2,y,-endDepth,15.3+fenceX,railWidth,fenceGreen);
+    block((fenceX-15.3)/2,y,-endDepth,15.3+fenceX,railWidth,railWidth,fenceGreen);
   }
   block((fenceX-16.7)/2,0.045,midZ,16.7+fenceX,0.09,runLength,'#53652f');
   createPalm(-14.55,-15.6,7.8);
