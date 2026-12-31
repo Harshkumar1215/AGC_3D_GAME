@@ -21,7 +21,6 @@ function section(draw: (part: (color:string, x:number,y:number,z:number,
 
 function makeArm(left:boolean) {
   const arm = section(part=>{
-    part('#ad714f',0,0,0.123,0.047,0.04,0.078);
     part('#222932',0,0,0.26,0.076,0.072,0.181);
     for(let i=0;i<5;i++) part(i%2?'#242b34':'#303842',0,0,0.114+i*0.012,0.055+i*0.003,0.053+i*0.003,0.024);
     if(left){
@@ -32,10 +31,10 @@ function makeArm(left:boolean) {
       part('#fff1ce',0.006,0.055,0.061,0.007,0.001,0.0015);
     }
   });
-  const {hand,pose}=makeHand();
+  const {hand,wrist,pose}=makeHand();
   arm.add(hand);
   arm.scale.x=left?-1:1;
-  return {arm,hand,pose};
+  return {arm,wrist,pose};
 }
 
 export class FirstPerson {
@@ -76,15 +75,15 @@ export class FirstPerson {
     const width=Math.min(1,view.aspect/1.42);
     const down=THREE.MathUtils.smoothstep(-pitch,0.55,1.52);
     const wave=Math.sin(player.stride);
-    this.arms.forEach(({arm,hand,pose},i)=>{
+    this.arms.forEach(({arm,wrist,pose},i)=>{
       const side=i?1:-1;
       const swing=wave*side*this.pace;
       const reach=this.air*0.045;
       arm.position.set(side*((0.266+down*0.085)*width-swing*0.045)+this.sway.x,
         -0.241+0.005*Math.sin(this.time*2.4)+0.055*swing+0.042*this.pace+reach+this.sway.y,
         -0.494-0.066*swing-reach);
-      arm.rotation.set(0.45+0.14*swing,side*0.56,side*(-0.32+0.16*this.air),'YXZ');
-      hand.rotation.x=0.13+0.12*swing;
+      arm.rotation.set(0.45+0.14*swing,side*0.56,side*(0.48+0.10*this.air-0.32*this.pace),'YXZ');
+      wrist.rotation.set(0.19+0.12*swing,0.19+0.035*side,0);
       pose(this.pace,this.air,this.time+i);
     });
     // Separate depth keeps nearby walls from cutting through the hands.

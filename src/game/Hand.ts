@@ -3,7 +3,9 @@
 // Local dimensions in millimetres. The back of the hand faces +Y.
 export function makeHand() {
   const wrist = new THREE.Bone();
-  const bones = [wrist];
+  const forearm = new THREE.Bone();
+  forearm.add(wrist);
+  const bones = [forearm,wrist];
   const positions:number[]=[], colors:number[]=[], joints:number[]=[], weights:number[]=[], faces:number[]=[];
   const skin=new THREE.Color('#b47857');
   const nail=new THREE.Color('#dc9e87');
@@ -24,7 +26,7 @@ export function makeHand() {
   }
   // Cross-sections through wrist, metacarpals and the knuckle arch.
   const palm=[
-    [-105,47,39,0],[-50,40,31,0],[-20,36,25,0],[0,35,24,0],
+    [-124,43,37,0],[-94,45,36,0],[-50,40,31,0],[-20,36,25,0],[0,35,24,0],
     [12,37,24,-1],[28,42,25,-2],[45,47,24,-2],[65,49,21,-1],
     [79,49,19,0],[86,48,18,1],[92,46,15,1],[96,42,10,0],[98,1,1,0]
   ];
@@ -36,7 +38,9 @@ export function makeHand() {
       const arch=1.9*Math.cos((x+11)*Math.PI/11.5)*Math.max(0,v)*THREE.MathUtils.smoothstep(d,15,80);
       const taper=d>65?Math.pow(x/49,2)*(x>0?11:4)*(d-65)/33:0;
       const y=cy+h*Math.sign(v)*Math.pow(Math.abs(v),0.72)+arch;
-      vertex(x,y,-d+taper,0,0,0.94+0.06*v+arch*0.025);
+      const tendon = Math.cos((x+11)*Math.PI/11.5)*Math.max(0,v)*Math.sin(Math.PI*THREE.MathUtils.clamp(d/96,0,1));
+      vertex(x,y+tendon*1.2,-d+taper,0,THREE.MathUtils.smoothstep(d,-24,22),
+        0.89+0.11*v+arch*0.036+tendon*0.05);
     }
     if(k)join(sides);
   }
@@ -72,7 +76,7 @@ export function makeHand() {
         const theta=2*Math.PI*j/sides;
         const v=Math.sin(theta);
         const width=radius*r;
-        const crease=(k===6||k===8||k===11)?0.085:0;
+        const crease=(k===6||k===8||k===11)?0.115:0;
         vertex(x+width*Math.cos(theta),y+width*v*0.94,-depth-d,
           first+Number(distal),mix,(0.86+0.14*v-crease)*(k<3?0.91:1));
       }
@@ -97,7 +101,7 @@ export function makeHand() {
   geo.setIndex(faces);
   geo.computeVertexNormals();
   const hand=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.64}));
-  hand.add(wrist);
+  hand.add(forearm);
   hand.bind(new THREE.Skeleton(bones));
   hand.scale.setScalar(0.001);
   hand.frustumCulled=false;
@@ -105,16 +109,16 @@ export function makeHand() {
   function pose(grip:number,air:number,time:number){
     digits.forEach(([base,middle,tip],i)=>{
       if(i===4){
-        base.rotation.set(-0.22-0.31*grip,0.82+0.18*air-0.18*grip,0.76,'YXZ');
+        base.rotation.set(-0.22-0.31*grip,0.73+0.18*air-0.18*grip,0.76,'YXZ');
         middle.rotation.set(-0.08-0.34*grip,-0.39,0);
         tip.rotation.set(-0.18-0.38*grip,-0.23,0);
         return;
       }
-      const curl=(0.22+i*0.068)*(1-air)+grip*0.84+0.026*Math.sin(time*2+i*0.7);
-      base.rotation.set(-curl*0.76,(1.35-i)*(0.082+0.09*air-0.057*grip),0,'YXZ');
+      const curl=(0.36+i*0.058)*(1-air)+grip*0.72+0.026*Math.sin(time*2+i*0.7);
+      base.rotation.set(-curl*0.76,(1.35-i)*(0.067+0.088*air-0.057*grip),0,'YXZ');
       middle.rotation.x=-curl*1.13;
       tip.rotation.x=-curl*0.62;
     });
   }
-  return {hand,pose};
+  return {hand,wrist,pose};
 }

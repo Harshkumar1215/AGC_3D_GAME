@@ -159,6 +159,7 @@ export class Game {
   private updateCamera(): void {
     const playerPosition = this.player.position();
     const groundY = playerPosition.y - PLAYER_MODEL_GROUND_OFFSET;
+    this.player.group.position.copy(playerPosition);
     this.player.group.rotation.y = this.cameraYaw;
     // Lean over the chest when looking down, staying inside the capsule.
     const lean = 0.23 * THREE.MathUtils.smoothstep(-this.pitch,0.45,1.5);
