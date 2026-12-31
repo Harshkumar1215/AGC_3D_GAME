@@ -10,6 +10,16 @@ export class PlayerController {
   private readonly scene: THREE.Scene;
   private yaw = 0;
   private walkCycle = 0;
+  private readonly upperBody = new THREE.Group();
+  private torso!: THREE.Mesh;
+  get stride() { return this.walkCycle; }
+  get airborne() { return this.flying || !this.grounded; }
+
+  setView(firstPerson:boolean, cameraYaw:number) {
+    this.upperBody.visible = !firstPerson;
+    this.torso.scale.z = firstPerson ? 0.52 : 1;
+    this.group.rotation.y = firstPerson ? cameraYaw : this.yaw;
+  }
   flying = false;
   private grounded = false;
   private readonly legs: THREE.Group[] = [];
@@ -92,14 +102,15 @@ export class PlayerController {
       this.group.add(mesh);
       return mesh;
     };
-    addCapsule(0.27, 0.42, shirt, 0.1);
+    this.group.add(this.upperBody);
+    this.torso = addCapsule(0.27, 0.42, shirt, 0.1);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), skin);
     head.position.set(0, 0.67, -0.015);
     head.castShadow = true;
-    this.group.add(head);
+    this.upperBody.add(head);
     const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.195, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), hair);
     hairCap.position.copy(head.position).add(new THREE.Vector3(0, 0.025, 0));
-    this.group.add(hairCap);
+    this.upperBody.add(hairCap);
     for (const x of [-0.13, 0.13]) {
       const leg = new THREE.Group();
       leg.position.set(x, -0.39, 0);
@@ -125,7 +136,7 @@ export class PlayerController {
       hand.position.y = -0.39;
       arm.add(hand);
       this.arms.push(arm);
-      this.group.add(arm);
+      this.upperBody.add(arm);
     }
   }
 

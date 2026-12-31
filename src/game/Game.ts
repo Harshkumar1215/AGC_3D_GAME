@@ -1,3 +1,4 @@
+import { FirstPerson } from './FirstPerson';
 import { RoadAudio } from './RoadAudio';
 import { dustCloud } from './Nature';
 import { Traffic } from './Traffic';
@@ -39,6 +40,7 @@ export class Game {
   private previousEscape = false;
   private cameraYaw = -0.13;
   private firstPerson = true;
+  private readonly hands = new FirstPerson();
   private pitch = -0.035;
   private cameraHeight = CAMERA_DEFAULT_HEIGHT;
   private cameraDistance = CAMERA_DEFAULT_DISTANCE;
@@ -167,7 +169,7 @@ export class Game {
     if (!this.paused) {
       this.cameraYaw = this.input.readCamera(this.cameraYaw);
       const vertical = this.input.readCameraVerticalDelta();
-      if (this.firstPerson) this.pitch = THREE.MathUtils.clamp(this.pitch - vertical * 0.003, -1.35, 1.35);
+      if (this.firstPerson) this.pitch = THREE.MathUtils.clamp(this.pitch - vertical * 0.003, -1.54, 1.35);
       else this.cameraHeight = THREE.MathUtils.clamp(
         this.cameraHeight - vertical * 0.008,
         1.7,
@@ -199,12 +201,13 @@ export class Game {
     );
     this.dust(this.paused ? 0 : dt,this.camera,this.quality !== 'low');
     this.effects.render(this.renderer, this.scene, this.camera, this.paused || this.quality === 'low' ? 0 : dt);
+    this.hands.render(this.renderer,this.camera,this.player,this.paused ? 0 : dt,this.firstPerson);
   };
 
   private updateCamera(dt: number): void {
     const playerPosition = this.player.position();
     const groundY = playerPosition.y - PLAYER_MODEL_GROUND_OFFSET;
-    this.player.group.visible = !this.firstPerson;
+    this.player.setView(this.firstPerson, this.cameraYaw);
     if (this.firstPerson) {
       this.camera.position.set(playerPosition.x, groundY + 1.72, playerPosition.z);
       this.camera.rotation.set(this.pitch, this.cameraYaw, 0, 'YXZ');
