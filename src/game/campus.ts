@@ -4,13 +4,18 @@ export const gateSpan = 30;
 export const cabinFront = start - 3.2;
 export const cabinDepth = 3.2 * 1.5;
 export const cabinCenter = cabinFront + cabinDepth/2;
-export const pierWidth = 3.4;
+// Keep the outside faces and guard office fixed. The first pier gives
+// up half its original width on the Law lane side only.
+const entranceEdge = -17;
+export const gateX = entranceEdge + gateSpan/2;
 export const pierDepth = 4.8;
-// The existing roadside fence sets the first pier's centreline.
+const standardWidth = 3.4;
+const lawPierWidth = standardWidth/2;
 export const lawFenceX = -15.3;
-export const pierOffset = (gateSpan-pierWidth)/2;
-export const gateX = lawFenceX+pierOffset;
-export const pierCenters = [lawFenceX, gateX+pierOffset];
+export const gatePiers = [
+  { side: -1, x: entranceEdge + lawPierWidth/2, width: lawPierWidth },
+  { side: 1, x: entranceEdge + gateSpan - standardWidth/2, width: standardWidth }
+] as const;
 export const pierRear = 8.38+pierDepth;
 const lawLength = 45;
 export const junction = start + 175;
@@ -43,7 +48,12 @@ export const kerbEdge = tileEdge - 0.18;
 export const cabinLeft = kerbEdge-0.5;
 export const cabinWidth = 2*(gateX-cabinLeft);
 export const cabinRear = cabinFront+cabinDepth;
-export const lawGateX = (lawFenceX+pierWidth/2+cabinLeft)/2;
+export const gateLanes = gatePiers.map(({side,x,width})=>{
+  const officeEdge=gateX+side*cabinWidth/2;
+  const pierEdge=x-side*width/2;
+  return {side, officeEdge, pierEdge, center:(officeEdge+pierEdge)/2};
+});
+export const lawGateX = gateLanes[0].center;
 export const lawPath: Rect = [(kerbEdge-5)/2,(cabinRear+lawEnd)/2,-5-kerbEdge,lawEnd-cabinRear];
 const officePath: Rect = [0,(cabinRear+start+6)/2,10,start+6-cabinRear];
 const thirdEnd = thirdDepth + thirdLength/2;
@@ -102,7 +112,7 @@ export function mapSvg() {
   ${paths.map(r=>rect(r,r===lawPath || r===servicePath ? '#96a5ae' : '#ebcf99')).join('')}
   ${pentagons.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="9" fill="#987450"/>').join('')}
   ${roads.map(r=>rect(r,'#a69f89')).join('')}
-  ${pierCenters.map(x=>rect([x,pierRear-pierDepth/2,pierWidth,pierDepth],'#bb9c78')).join('')}
+  ${gatePiers.map(({x,width})=>rect([x,pierRear-pierDepth/2,width,pierDepth],'#bb9c78')).join('')}
   ${rect([lawFenceX,(pierRear+lawEnd)/2,0.6,lawEnd-pierRear],'#88ac79')}
   ${trees.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="2" fill="#254b39"/>').join('')}
   ${buildings.map(([,x,d,w,h],i)=>rect([x,d,w,h],i>=6&&i<=10||i>=20?'#b4a28b':'#497fb2')).join('')}

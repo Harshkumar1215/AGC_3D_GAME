@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { start, pierWidth, pierDepth, pierRear, cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, gateX, pierOffset, lawFenceX, cabinLeft, cabinRear, junction } from './campus.ts';
+import { start, gatePiers, gateLanes, pierDepth, pierRear, cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, gateX, lawFenceX, cabinLeft, cabinRear, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -180,33 +180,38 @@ function createGarden(scene: THREE.Scene): void {
 
 // Two hinged leaves per lane. Both swing toward negative Z (campus).
 function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
-  const inner=cabinWidth/2+0.09, outer=pierOffset-pierWidth/2-0.09;
   const hingeZ=-pierRear;
-  const length=(outer-inner)/2-0.025;
-  const bars:THREE.BoxGeometry[]=[];
-  function bar(x:number,y:number,width:number,height:number,depth:number){
-    bars.push(new THREE.BoxGeometry(width,height,depth).translate(x,y,0));
+  function makeLeaf(length:number) {
+    const bars:THREE.BoxGeometry[]=[];
+    function bar(x:number,y:number,width:number,height:number,depth:number){
+      bars.push(new THREE.BoxGeometry(width,height,depth).translate(x,y,0));
+    }
+    // Stainless frame, twin kick rails and closely spaced horizontal slats.
+    const bottom=0.19, top=3.22, mid=(bottom+top)/2;
+    for(const x of [0.045,length-0.045]) bar(x,mid,0.09,top-bottom,0.105);
+    bar(length/2,mid,0.048,top-bottom,0.082);
+    for(let i=1;i<19;i++){
+      const y=bottom+i*(top-bottom)/19;
+      bar(length/2,y,length, i===13 ? 0.14 : 0.038,0.055);
+      if(i%3===0) bar(length/2,y+0.06,length,0.021,0.045);
+    }
+    for(const y of [bottom+0.045,0.49,top-0.045]) bar(length/2,y,length,0.09,0.105);
+    for(const y of [0.42,1.54,2.91]) bar(0,y,0.21,0.22,0.15);
+    bar(length-0.17,1.42,0.3,0.14,0.125);
+    bar(length-0.13,1.42,0.035,0.32,0.165);
+    return mergeGeometries(bars);
   }
-  // Stainless frame, twin kick rails and closely spaced horizontal slats.
-  const bottom=0.19, top=3.22, mid=(bottom+top)/2;
-  for(const x of [0.045,length-0.045]) bar(x,mid,0.09,top-bottom,0.105);
-  bar(length/2,mid,0.048,top-bottom,0.082);
-  for(let i=1;i<19;i++){
-    const y=bottom+i*(top-bottom)/19;
-    bar(length/2,y,length, i===13 ? 0.14 : 0.038,0.055);
-    if(i%3===0) bar(length/2,y+0.06,length,0.021,0.045);
-  }
-  for(const y of [bottom+0.045,0.49,top-0.045]) bar(length/2,y,length,0.09,0.105);
-  for(const y of [0.42,1.54,2.91]) bar(0,y,0.21,0.22,0.15);
-  bar(length-0.17,1.42,0.3,0.14,0.125);
-  bar(length-0.13,1.42,0.035,0.32,0.165);
-  const geometry=mergeGeometries(bars);
   const finish=material('#d9dce0',0.24,0.6);
-  const lanes=[-1,1].map(side=>{
+  const lanes=gateLanes.map(({side,officeEdge,pierEdge,center})=>{
+    const inner=officeEdge+side*0.09;
+    // Allow the latch to fold flat beside the green fence.
+    const outer=pierEdge-side*(side===-1?0.15:0.09);
+    const length=Math.abs(outer-inner)/2-0.025;
+    const geometry=makeLeaf(length);
     const leaves=[inner,outer].map((edge,i)=>{
       const direction=i===0?side:-side;
       const mesh=new THREE.Mesh(geometry,finish);
-      mesh.position.set(gateX+side*edge,0,hingeZ);
+      mesh.position.set(edge,0,hingeZ);
       mesh.scale.x=direction;
       mesh.castShadow=mesh.receiveShadow=true;
       scene.add(mesh);
@@ -216,11 +221,11 @@ function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
         .setTranslation(direction*length/2,mid,0),body);
       return {mesh,body,direction};
     });
-    return {side,leaves,progress:0,open:false};
+    return {center,leaves,progress:0,open:false};
   });
   return (dt:number, player:THREE.Vector3)=>{
     for(const lane of lanes){
-      const lateral=Math.abs(player.x-gateX-lane.side*(inner+outer)/2);
+      const lateral=Math.abs(player.x-lane.center);
       const distance=Math.abs(player.z-hingeZ);
       // Allow a sprinting player to clear the full swing before closing.
       lane.open=lane.open ? lateral<9 && distance<16 : lateral<7 && distance<12 && player.y<6;
@@ -346,7 +351,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   innerStone.emissive.set('#79644f');
   const innerCream=concrete.clone();
   innerCream.emissive.set('#ab9982');
-  function gatePier(x:number) {
+  function gatePier(x:number,pierWidth:number) {
     const z=-pierRear+pierDepth/2;
     block(x,4.9,z,pierWidth-0.04,9.8,pierDepth-0.04,innerStone,true);
     for(let y=0.35;y<9.5;y+=0.94){
@@ -410,9 +415,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
       block(side*(6.2+i*2.4),0.16,30.11,2.38,0.29,0.045,i%2 ? '#ded9c4' : '#34342f');
   }
   createSign(scene);
-  for (const side of [-1,1]) {
-    const x = gateX+side*pierOffset;
-    gatePier(x);
+  for (const {side,x,width} of gatePiers) {
+    gatePier(x,width);
     for (let j=0;j<6;j++)
       block(gateX+side*(4.3+j*1.53),11-(4.3+j*1.53-7.85)*Math.tan(0.25),-8.58,0.028,1.62,0.035,inset,false,-side*0.25);
     for (const [y,h,finish] of [[11,1.65,sandstone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
@@ -605,8 +609,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   for (const x of [-92,92]) block(x,3,31,2,6,84,slate,true);
   block(0,3,72,188,6,2,slate,true);
   // Return each boundary wall into the back of its gate pillar.
-  for (const [wallX,depth] of outline.slice(0,2)) {
-    const pillarX = gateX+Math.sign(wallX)*pierOffset;
+  for (const [index,{x:pillarX}] of gatePiers.entries()) {
+    const [wallX,depth] = outline[index];
     const join = 11.4;
     block(wallX,1.45,-(depth+join)/2,0.45,2.9,depth-join+0.45,'#ab9278',true);
     block((wallX+pillarX)/2,1.45,-join,Math.abs(pillarX-wallX)+0.45,2.9,0.45,'#ab9278',true);
@@ -715,9 +719,9 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const board=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.34),
     new THREE.MeshStandardMaterial({map:signTexture()}));
   board.rotation.y=Math.PI;
-  board.position.set(lawFenceX,2.97,-pierRear-0.09);
+  board.position.set(gatePiers[0].x,2.97,-pierRear-0.09);
   scene.add(board);
-  block(lawFenceX,2.97,-pierRear-0.04,1.48,1.68,0.08,ivoryTrim);
+  block(gatePiers[0].x,2.97,-pierRear-0.04,1.48,1.68,0.08,ivoryTrim);
   const [parkX,parkD,parkW,parkH] = parking;
   block(parkX,0.008,-parkD,parkW,0.025,parkH,'#777975');
   for (let d=parkD-8;d<=parkD+8;d+=3)
