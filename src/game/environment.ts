@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
+import { cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -135,7 +135,7 @@ function createRailing(box: ReturnType<typeof createBoxes>, world: RAPIER.World,
   world.createCollider(RAPIER.ColliderDesc.cuboid((x2-x1)/2, 1.14, 0.06)
     .setTranslation((x1+x2)/2, 1.14, z));
   for (let i = 0; i <= count; i++) {
-    const x = x1 + (x2 - x1) * (i / count);
+    const x = x1 + 0.0275 + (x2 - x1 - 0.055) * (i / count);
     box([0.055, 1.93, 0.055], [x, 1.33, z], railMat, false);
   }
   box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 2.3, z], railMat, false);
@@ -160,10 +160,10 @@ function createSign(scene: THREE.Scene): void {
 function createGarden(scene: THREE.Scene): void {
   const shrubGeometry = new THREE.IcosahedronGeometry(0.62, 1);
   const shrubMaterial = material('#81924e', 0.98);
-  const shrubs = new THREE.InstancedMesh(shrubGeometry, shrubMaterial, 62);
+  const shrubs = new THREE.InstancedMesh(shrubGeometry, shrubMaterial, 30);
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < 62; i++) {
-    const x = -7.65 + i * 0.25;
+  for (let i = 0; i < 30; i++) {
+    const x = (i/29-0.5)*(cabinWidth-1.3);
     const z = -0.1 - (i % 4) * 0.28;
     dummy.position.set(x, 0.65 + (i % 3) * 0.12, z);
     dummy.scale.set(0.75 + (i % 3) * 0.11, 0.55 + (i % 4) * 0.09, 0.7 + (i % 2) * 0.12);
@@ -174,18 +174,18 @@ function createGarden(scene: THREE.Scene): void {
   }
   shrubs.castShadow = true;
   shrubs.receiveShadow = true;
-  shrubs.position.set(0.9,0,-4);
+  shrubs.position.set(0,0,-4);
   scene.add(shrubs);
   const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.55, 4), material('#5e7548'), 90);
   for (let i = 0; i < 90; i++) {
-    dummy.position.set(-7.5 + (i * 37 % 150) / 10, 0.56, -2.6 + (i % 6) * 0.45);
+    dummy.position.set(((i*37%90)/89-0.5)*(cabinWidth-0.4), 0.56, -2.6 + (i % 6) * 0.45);
     dummy.scale.set(0.55, 0.55 + (i % 5) * 0.12, 0.55);
     dummy.rotation.set(0, i * 1.7, (i % 7 - 3) * 0.06);
     dummy.updateMatrix();
     grass.setMatrixAt(i, dummy.matrix);
   }
   grass.castShadow = true;
-  grass.position.set(0.9,0,-4);
+  grass.position.set(0,0,-4);
   scene.add(grass);
 }
 
@@ -305,12 +305,17 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   }
   // Shallow striped plinth, with the same 3.2 m depth as the outer piers.
 
-  block(0,2.56,-10.45,8,5.12,3.2,sandstone,true);
+  block(0,2.56,-10.45,cabinWidth,5.12,3.2,sandstone,true);
   block(0,5.28,-10.1,9,0.32,3.9,'#725435');
   for (let y=0.4;y<5;y+=0.45)
-    block(0,y,-8.84,8,0.035,0.04,slate);
-  block(-2.75,1.75,-8.8,1.3,2.1,0.1,'#d7ccb6',false);
-  block(-2.75,1.75,-8.73,1.15,1.95,0.08,glass);
+    block(0,y,-8.84,cabinWidth,0.035,0.04,slate);
+  // Service window facing the inbound lane, clear of the sliding grille.
+  const cabinEdge = cabinWidth/2;
+  const frame = material('#e1d6c1');
+  block(-cabinEdge-0.035,1.75,-10.6,0.07,1.32,2.2,frame);
+  block(-cabinEdge-0.08,1.75,-10.6,0.04,1.16,2.04,glass);
+  block(-cabinEdge-0.11,1.75,-10.6,0.04,1.16,0.055,frame);
+  block(-cabinEdge-0.13,1.06,-10.6,0.26,0.08,2.32,slate);
   for (const i of [-1,0,1]) {
     const top = i===0 ? 8.25 : 8.9;
     const z = i===0 ? -10.29 : -10.45;
@@ -352,26 +357,27 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for(const y of [1.05,2.15,3.25,4.35])
       block(side*1.9,y,-8.82,3.72,0.17,0.08,inset);
   }
-  block(0.9,0.17,-5,16,0.34,4.1,'#435431',true);
-  createRailing(box,world,-7.1,8.9,-2.95);
+  block(0,0.17,-5,cabinWidth,0.34,4.1,'#435431',true);
+  createRailing(box,world,-cabinEdge,cabinEdge,-2.95);
   createGarden(scene);
-  const border=new THREE.BoxGeometry(0.78,0.31,0.34);
+  const strip=cabinWidth/12;
+  const border=new THREE.BoxGeometry(strip,0.31,0.34);
   const borderPart=new THREE.Object3D();
   const yellow=material('#edb432');
   const bloom=new THREE.IcosahedronGeometry(0.09,0);
   const petals=material('#ffffff');
-  for(let i=0;i<20;i++){
-    borderPart.position.set(-6.51+i*0.78,0.16,-2.76);
+  for(let i=0;i<12;i++){
+    borderPart.position.set(-cabinEdge+(i+0.5)*strip,0.16,-2.76);
     instances.add(border,i%2?yellow:inset,borderPart);
   }
-  for(let i=0;i<90;i++){
-    borderPart.position.set(-6.55+i/6,0.82+0.16*Math.sin(i*4),-3.48+0.16*Math.cos(i));
+  for(let i=0;i<48;i++){
+    borderPart.position.set((i/47-0.5)*(cabinWidth-0.5),0.82+0.16*Math.sin(i*4),-3.48+0.16*Math.cos(i));
     instances.add(bloom,petals,borderPart,new THREE.Color(i%3?'#f0b127':'#ce3831'));
   }
   for(const side of [-1,1]){
-    createPalm(0.55+side*6.6,-5.8,8.85-side*0.2);
-    createPalm(1.5+side*4.4,-4.95,4.2);
-    createPalm(1+side*1.55,-5.8,3.25);
+    createPalm(side*(cabinEdge-0.65),-6.35,7.9-side*0.15);
+    createPalm(side*2.15,-4.55,3.4);
+
   }
   // Kerbside lamp and approach paving.
   block(-16.4,5.6,-5,0.15,11.2,0.15,inset,true);

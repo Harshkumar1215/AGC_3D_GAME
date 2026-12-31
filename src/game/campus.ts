@@ -1,6 +1,7 @@
 // Metres in a north-up plan. X increases west, depth increases south (-Z).
 export const start = 12.05; // rear face of the existing gate
 export const gateSpan = 30;
+export const cabinWidth = 8;
 export const pierX = gateSpan/2 - 2.68/2;
 const lawLength = 45;
 export const junction = start + 175;

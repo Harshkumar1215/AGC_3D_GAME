@@ -1,4 +1,4 @@
-import { mapSvg, pierX, lawWall, buildings, lawns, roads, paths, parking, pentagons } from './campus.ts';
+import { cabinWidth, mapSvg, pierX, lawWall, buildings, lawns, roads, paths, parking, pentagons } from './campus.ts';
 import * as THREE from 'three';
 
 type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
@@ -192,9 +192,11 @@ export class GameUI {
     c.fillRect(0, py(29), w * 0.42, 2);
     c.fillRect(w * 0.58, py(29), w * 0.42, 2);
     c.fillStyle = '#53714f';
-    c.fillRect(px(-7.1), py(-5), px(8.9) - px(-7.1), 4);
+    const half = cabinWidth/2;
+    c.fillRect(px(-half), py(-7.05), px(half)-px(-half), 4.1*1.28);
     c.fillStyle = '#bb9c78';
-    for (const x of [-pierX,0,pierX]) c.fillRect(px(x)-2, py(-10), 4, 4);
+    c.fillRect(px(-half),py(-12.05),px(half)-px(-half),3.2*1.28);
+    for (const x of [-pierX,pierX]) c.fillRect(px(x)-2, py(-10), 4, 4);
     c.fillStyle = '#c9c4b5';
     c.fillRect(px(26), py(-8), px(44) - px(26), 8);
     c.fillStyle = '#e3d8b7';
