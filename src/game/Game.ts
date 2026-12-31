@@ -1,3 +1,4 @@
+import { lawGateX } from './campus';
 import { FirstPerson } from './FirstPerson';
 import { RoadAudio } from './RoadAudio';
 import { dustCloud } from './Nature';
@@ -21,7 +22,7 @@ export class Game {
   private readonly scene = new THREE.Scene();
   private readonly dust = dustCloud(this.scene);
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
-  private readonly entranceDestination = new THREE.Vector3(-9, 0.9, -8.4);
+  private readonly entranceDestination = new THREE.Vector3(lawGateX, 0.9, -8.4);
   private readonly effects = new CameraEffects();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;

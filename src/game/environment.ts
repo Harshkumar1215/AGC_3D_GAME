@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { pierWidth, pierDepth, pierRear, cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
+import { start, pierWidth, pierDepth, pierRear, cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, gateX, pierOffset, lawFenceX, cabinLeft, cabinRear, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -133,14 +133,14 @@ function palmFactory(instances: StaticInstances, world: RAPIER.World) {
 
 function createSign(scene: THREE.Scene): void {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(4.28, 0.22, 12, 96), material('#946346', 0.45, 0.22));
-  rim.position.set(0, 12.6, -8.45);
+  rim.position.set(gateX, 12.6, -8.45);
   rim.castShadow = true;
   scene.add(rim);
   const face = new THREE.Mesh(
     new THREE.CircleGeometry(4.23, 96),
     new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.56, metalness: 0.08 }),
   );
-  face.position.set(0, 12.6, -8.43);
+  face.position.set(gateX, 12.6, -8.43);
   face.castShadow = true;
   face.receiveShadow = true;
   scene.add(face);
@@ -163,7 +163,7 @@ function createGarden(scene: THREE.Scene): void {
   }
   shrubs.castShadow = true;
   shrubs.receiveShadow = true;
-  shrubs.position.set(0,0,-4);
+  shrubs.position.set(gateX,0,-4);
   scene.add(shrubs);
   const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.55, 4), material('#5e7548'), 90);
   for (let i = 0; i < 90; i++) {
@@ -174,13 +174,13 @@ function createGarden(scene: THREE.Scene): void {
     grass.setMatrixAt(i, dummy.matrix);
   }
   grass.castShadow = true;
-  grass.position.set(0,0,-4);
+  grass.position.set(gateX,0,-4);
   scene.add(grass);
 }
 
 // Two hinged leaves per lane. Both swing toward negative Z (campus).
 function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
-  const inner=cabinWidth/2+0.09, outer=pierX-pierWidth/2-0.09;
+  const inner=cabinWidth/2+0.09, outer=pierOffset-pierWidth/2-0.09;
   const hingeZ=-pierRear;
   const length=(outer-inner)/2-0.025;
   const bars:THREE.BoxGeometry[]=[];
@@ -206,7 +206,7 @@ function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
     const leaves=[inner,outer].map((edge,i)=>{
       const direction=i===0?side:-side;
       const mesh=new THREE.Mesh(geometry,finish);
-      mesh.position.set(side*edge,0,hingeZ);
+      mesh.position.set(gateX+side*edge,0,hingeZ);
       mesh.scale.x=direction;
       mesh.castShadow=mesh.receiveShadow=true;
       scene.add(mesh);
@@ -220,7 +220,7 @@ function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
   });
   return (dt:number, player:THREE.Vector3)=>{
     for(const lane of lanes){
-      const lateral=Math.abs(player.x-lane.side*(inner+outer)/2);
+      const lateral=Math.abs(player.x-gateX-lane.side*(inner+outer)/2);
       const distance=Math.abs(player.z-hingeZ);
       // Allow a sprinting player to clear the full swing before closing.
       lane.open=lane.open ? lateral<9 && distance<16 : lateral<7 && distance<12 && player.y<6;
@@ -341,9 +341,14 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const sandstone = material('#ac8c75');
   const inset = material('#37353a');
   const steelGate = material('#d9d9cf',0.32,0.43);
+  // Warm reflected light from the concrete forecourt on the shaded inner faces.
+  const innerStone=stone.clone();
+  innerStone.emissive.set('#79644f');
+  const innerCream=concrete.clone();
+  innerCream.emissive.set('#ab9982');
   function gatePier(x:number) {
     const z=-pierRear+pierDepth/2;
-    block(x,4.9,z,pierWidth-0.04,9.8,pierDepth-0.04,stone,true);
+    block(x,4.9,z,pierWidth-0.04,9.8,pierDepth-0.04,innerStone,true);
     for(let y=0.35;y<9.5;y+=0.94){
       block(x,y,z,pierWidth,0.19,pierDepth,inset);
       block(x,y+0.17,z,pierWidth,0.052,pierDepth,inset);
@@ -351,47 +356,53 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     }
     block(x,9.94,z,pierWidth,0.32,pierDepth,sandstone);
   }
+  const pavementTop = 0.017 + 0.15; // Road surface plus a 15 cm kerb.
   // Keep the street face and canopy overhang fixed as the office extends inward.
-  block(0,2.56,-cabinCenter,cabinWidth,5.12,cabinDepth,sandstone,true);
-  block(0,5.28,-cabinCenter+0.35,9,0.32,cabinDepth+0.7,'#725435');
+  block(gateX,2.56,-cabinCenter,cabinWidth,5.12,cabinDepth,sandstone,true);
+  block(gateX,5.28,-cabinCenter+0.35,cabinWidth+1,0.32,cabinDepth+0.7,'#725435');
   for (let y=0.4;y<5;y+=0.45)
-    block(0,y,-8.84,cabinWidth,0.035,0.04,slate);
+    block(gateX,y,-8.84,cabinWidth,0.035,0.04,slate);
   // Campus-facing guard room: sandstone courses, white transom door and landing.
-  const rear=-(cabinFront+cabinDepth);
-  const doorX=-2.94;
+  const rear=-cabinRear;
+  const doorX=cabinLeft+1.12;
   const ivoryTrim=material('#ede8dd',0.56);
-  block(0,2.56,rear-0.025,cabinWidth,5.12,0.05,stone);
-  for(let i=1;i<=14;i++) block(0,i*0.35,rear-0.06,cabinWidth,0.017,0.025,'#866f59');
-  block(0,5.28,rear-0.24,9,0.33,0.52,ivoryTrim);
-  block(0,0.09,rear-0.08,8,0.18,0.18,slate);
+  block(gateX,2.56,rear-0.025,cabinWidth,5.12,0.05,innerStone);
+  for(let i=1;i<=14;i++) block(gateX,i*0.35,rear-0.06,cabinWidth,0.017,0.025,'#866f59');
+  block(gateX,5.28,rear-0.24,cabinWidth+1,0.33,0.52,ivoryTrim);
+  block(gateX,0.09,rear-0.08,cabinWidth,0.18,0.18,slate);
   block(doorX,1.69,rear-0.105,1.47,3.02,0.11,'#756c5f');
   block(doorX,1.69,rear-0.17,1.36,2.94,0.075,ivoryTrim);
   block(doorX,2.38,rear-0.22,1.14,1.36,0.03,glass);
   block(doorX,0.93,rear-0.22,1.13,1.24,0.03,'#d1d3cf');
   block(doorX+0.54,1.52,rear-0.28,0.065,0.27,0.075,slate);
   block(doorX+0.47,1.58,rear-0.32,0.21,0.045,0.065,steelGate);
-  block(doorX,0.105,rear-0.44,1.7,0.21,0.88,concrete,true);
-  block(doorX,0.06,rear-1,1.86,0.12,0.28,stone,true);
-  for(const x of [-1.82,1.82]) block(x,4.62,rear-0.11,0.16,0.24,0.11,slate);
+  block(doorX,0.15,rear-0.42,1.7,0.30,0.84,concrete,true);
+  block(doorX,0.115,rear-0.99,1.86,0.23,0.30,stone,true);
+  for(const side of [-1,1]) block(gateX+side*(cabinWidth/2-2.2),4.62,rear-0.11,0.16,0.24,0.11,slate);
   // Service window facing the inbound lane, ahead of the hinge line.
   const cabinEdge = cabinWidth/2;
   const cabinFrame = material('#e1d6c1');
-  block(-cabinEdge-0.035,1.75,-10.25,0.07,1.32,2.2,cabinFrame);
-  block(-cabinEdge-0.08,1.75,-10.25,0.04,1.16,2.04,glass);
-  block(-cabinEdge-0.11,1.75,-10.25,0.04,1.16,0.055,cabinFrame);
-  block(-cabinEdge-0.13,1.06,-10.25,0.26,0.08,2.32,slate);
+  block(cabinLeft-0.035,1.75,-10.25,0.07,1.32,2.2,cabinFrame);
+  block(cabinLeft-0.08,1.75,-10.25,0.04,1.16,2.04,glass);
+  block(cabinLeft-0.11,1.75,-10.25,0.04,1.16,0.055,cabinFrame);
+  block(cabinLeft-0.13,1.06,-10.25,0.26,0.08,2.32,slate);
+  const supportPitch=(cabinWidth-0.5)/3;
   for (const i of [-1,0,1]) {
+    const supportX=gateX+i*supportPitch;
     const top = i===0 ? 8.25 : 8.9;
     const front = i===0 ? -8.84 : -9;
     const depth = i===0 ? 2.9*1.5 : 2.9;
-    block(i*2.5,(5.44+top)/2,front-depth/2,2.34,top-5.44,depth,sandstone,i===0);
-    for(let y=5.8;y<top-0.15;y+=0.9)
+    block(supportX,(5.44+top)/2,front-depth/2,supportPitch-0.18,top-5.44,depth,sandstone,i===0);
+    for(let y=5.8;y<top-0.15;y+=0.9){
+      block(supportX,y,front-depth-0.015,supportPitch-0.17,0.14,0.04,inset);
+      block(supportX,y+0.18,front-depth-0.015,supportPitch-0.17,0.05,0.04,inset);
       for(const delta of [0,0.16])
-        block(i*2.5,y+delta,front+0.01,2.35,0.1,0.04,slate);
+        block(supportX,y+delta,front+0.01,supportPitch-0.17,0.1,0.04,slate);
+    }
   }
   const backing = new THREE.Mesh(new THREE.CylinderGeometry(4.26,4.26,0.4,96),slate);
   backing.rotation.x = Math.PI/2;
-  backing.position.set(0,12.6,-8.68);
+  backing.position.set(gateX,12.6,-8.68);
   backing.castShadow = true;
   scene.add(backing);
   for (const side of [-1,1]) {
@@ -400,37 +411,42 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   }
   createSign(scene);
   for (const side of [-1,1]) {
-    const x = side * pierX;
+    const x = gateX+side*pierOffset;
     gatePier(x);
     for (let j=0;j<6;j++)
-      block(side*(4.3+j*1.53),11-(4.3+j*1.53-7.85)*Math.tan(0.25),-8.58,0.028,1.62,0.035,inset,false,-side*0.25);
+      block(gateX+side*(4.3+j*1.53),11-(4.3+j*1.53-7.85)*Math.tan(0.25),-8.58,0.028,1.62,0.035,inset,false,-side*0.25);
     for (const [y,h,finish] of [[11,1.65,sandstone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
-      block(side*7.85,y,-9.6,12.25,h,2,finish,false,-side*0.25);
+      block(gateX+side*7.85,y,-9.6,12.25,h,2,finish,false,-side*0.25);
     // Light-coloured panel joints on the inner arch only.
-    block(side*7.85,11,-10.69,12.25,1.68,0.16,concrete,false,-side*0.25);
-    block(side*7.85,11,-10.78,12.25,0.022,0.025,slate,false,-side*0.25);
+    block(gateX+side*7.85,11,-10.69,12.25,1.68,0.16,innerCream,false,-side*0.25);
+    block(gateX+side*7.85,11,-10.78,12.25,0.022,0.025,slate,false,-side*0.25);
     for(let i=0;i<6;i++){
       const u=4.3+i*1.53;
-      block(side*u,11-(u-7.85)*Math.tan(0.25),-10.78,0.024,1.69,0.025,slate,false,-side*0.25);
+      block(gateX+side*u,11-(u-7.85)*Math.tan(0.25),-10.78,0.024,1.69,0.025,slate,false,-side*0.25);
     }
-    block(side*52.4,2.3,-10,75.2,4.6,1,'#978772',true);
-    block(side*52.4,4.65,-10,75.2,0.2,1.3,slate);
+    block(gateX+side*52.4,2.3,-10,75.2,4.6,1,'#978772',true);
+    block(gateX+side*52.4,4.65,-10,75.2,0.2,1.3,slate);
     for (let i=0;i<10;i++)
       createPalm(side*(21+i*6),-13-(i%3),7+i%5);
   }
+  // Join the two faces of the circular sign with a continuous drum.
+  const drum=new THREE.Mesh(new THREE.CylinderGeometry(4.24,4.24,2.1,96,1,true),inset);
+  drum.rotation.x=Math.PI/2;
+  drum.position.set(gateX,12.6,-9.85);
+  scene.add(drum);
   const reverseSign=new THREE.Mesh(new THREE.CylinderGeometry(4.26,4.26,0.24,96),inset);
   reverseSign.rotation.x=Math.PI/2;
-  reverseSign.position.set(0,12.6,-10.94);
+  reverseSign.position.set(gateX,12.6,-10.94);
   scene.add(reverseSign);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(4.19,0.16,10,96),stone);
-  rim.position.set(0,12.6,-11.07);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(4.19,0.16,10,96),innerCream);
+  rim.position.set(gateX,12.6,-11.07);
   scene.add(rim);
   const updateGates=entranceGates(scene,world);
   for (const side of [-1,1]) {
     for(const y of [1.05,2.15,3.25,4.35])
-      block(side*1.9,y,-8.82,3.72,0.17,0.08,inset);
+      block(gateX+side*cabinEdge/2,y,-8.82,cabinEdge-0.15,0.17,0.08,inset);
   }
-  block(0,0.17,-5,cabinWidth,0.34,4.1,'#435431',true);
+  block(gateX,0.17,-5,cabinWidth,0.34,4.1,'#435431',true);
   // Match the Law College fence. Keep the corner posts inside the cabin width.
   const fenceGreen = '#355340';
   const postWidth = 0.055, railWidth = 0.07;
@@ -445,15 +461,15 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const frontBays = Math.ceil(2*halfSpan/3);
   const sideBays = Math.ceil(sideLength/3);
   for(let i=0;i<=frontBays;i++)
-    fencePost(-halfSpan+i*2*halfSpan/frontBays,frontZ);
+    fencePost(gateX-halfSpan+i*2*halfSpan/frontBays,frontZ);
   for(const y of railLevels)
-    block(0,y,frontZ,cabinWidth,railWidth,railWidth,fenceGreen);
+    block(gateX,y,frontZ,cabinWidth,railWidth,railWidth,fenceGreen);
   const fenceCollider = (x:number,z:number,w:number,d:number) =>
     world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,fenceHeight/2,d/2)
       .setTranslation(x,fenceHeight/2,z));
-  fenceCollider(0,frontZ,cabinWidth,railWidth);
+  fenceCollider(gateX,frontZ,cabinWidth,railWidth);
   for(const side of [-1,1]){
-    const x=side*halfSpan;
+    const x=gateX+side*halfSpan;
     const centerZ=(frontZ+cabinFace)/2;
     for(let i=1;i<=sideBays;i++)
       fencePost(x,frontZ-i*(sideLength-postWidth/2)/sideBays);
@@ -469,26 +485,26 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const bloom=new THREE.IcosahedronGeometry(0.09,0);
   const petals=material('#ffffff');
   for(let i=0;i<12;i++){
-    borderPart.position.set(-cabinEdge+(i+0.5)*strip,0.16,-2.76);
+    borderPart.position.set(cabinLeft+(i+0.5)*strip,0.16,-2.76);
     instances.add(border,i%2?yellow:inset,borderPart);
   }
   for(let i=0;i<48;i++){
-    borderPart.position.set((i/47-0.5)*(cabinWidth-0.5),0.82+0.16*Math.sin(i*4),-3.48+0.16*Math.cos(i));
+    borderPart.position.set(gateX+(i/47-0.5)*(cabinWidth-0.5),0.82+0.16*Math.sin(i*4),-3.48+0.16*Math.cos(i));
     instances.add(bloom,petals,borderPart,new THREE.Color(i%3?'#f0b127':'#ce3831'));
   }
   for(const side of [-1,1]){
-    createPalm(side*(cabinEdge-0.65),-6.35,7.9-side*0.15);
-    createPalm(side*2.15,-4.55,3.4);
+    createPalm(gateX+side*(cabinEdge-0.65),-6.35,7.9-side*0.15);
+    createPalm(gateX+side*2.15,-4.55,3.4);
 
   }
   // Kerbside lamp and approach paving.
-  block(-16.4,5.6,-5,0.15,11.2,0.15,inset,true);
-  block(-15.45,11.54,-5,2.12,0.13,0.13,inset,false,0.37);
-  block(-14.25,11.94,-5,0.85,0.16,0.36,steelGate);
+  block(gateX-16.4,5.6,-5,0.15,11.2,0.15,inset,true);
+  block(gateX-15.45,11.54,-5,2.12,0.13,0.13,inset,false,0.37);
+  block(gateX-14.25,11.94,-5,0.85,0.16,0.36,steelGate);
   block(0,0.006,5.6,36,0.025,7.8,surface('aerial_asphalt_01',4,1,'#ab9c94'));
-  block(0,0.006,-3.6,32,0.025,10.6,surface('concrete_wall_004',6,2,'#d2bfae'));
-  for(let j=0;j<15;j++) block(0,0.031,1.55-j*0.7,32,0.004,0.018,'#82776b');
-  for(let j=-11;j<=11;j++) block(j*1.4,0.031,-3.6,0.014,0.004,10.6,'#82776b');
+  block(gateX,0.006,-3.6,32,0.025,10.6,surface('concrete_wall_004',6,2,'#d2bfae'));
+  for(let j=0;j<15;j++) block(gateX,0.031,1.55-j*0.7,32,0.004,0.018,'#82776b');
+  for(let j=-11;j<=11;j++) block(gateX+j*1.4,0.031,-3.6,0.014,0.004,10.6,'#82776b');
 
   // Layered tree crowns break up the skyline behind the perimeter wall.
   const growTree=treeFactory(instances);
@@ -590,7 +606,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   block(0,3,72,188,6,2,slate,true);
   // Return each boundary wall into the back of its gate pillar.
   for (const [wallX,depth] of outline.slice(0,2)) {
-    const pillarX = Math.sign(wallX)*pierX;
+    const pillarX = gateX+Math.sign(wallX)*pierOffset;
     const join = 11.4;
     block(wallX,1.45,-(depth+join)/2,0.45,2.9,depth-join+0.45,'#ab9278',true);
     block((wallX+pillarX)/2,1.45,-join,Math.abs(pillarX-wallX)+0.45,2.9,0.45,'#ab9278',true);
@@ -613,66 +629,42 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     block(x,0.006+i*0.0005,-d,w,0.022,h,i===0?'#b3a794':'#777675');
   const roadEdge=roads[0][0]+roads[0][2]/2;
   block((roadEdge+kerbEdge)/2,0.006,-99,kerbEdge-roadEdge,0.022,168,'#b3a794');
-  const pavementTop = 0.017 + 0.15; // Road surface plus a 15 cm kerb.
   for (const [i,path] of paths.entries()) {
     const [x,d,w,h]=path;
     if (path!==lawPath && path!==servicePath) {
-      if(i===1){
+      if (i===1) {
         block(x,pavementTop/2,-d,w,pavementTop,h,concrete,true);
-        block(x-w/2+0.075,pavementTop/2,-d,0.15,pavementTop+0.01,h,'#a59580');
         for(let k=1;k<6;k++) block(x,pavementTop+0.002,-d+h/2-k*h/6,w,0.003,0.015,slate);
-      }else block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
+      } else block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
       continue;
     }
-    // Raised entrance sidewalk with matching ramp surfaces and physics.
-    const top=pavementTop, run=1.5, half=w/2;
-    const rampLength=path===lawPath ? run : 0;
-    const span=h-rampLength;
-    const centerZ=-d-rampLength/2;
-    block(x,top/2,centerZ,w,top,span,'#999384');
-    // Bevel the collision edges so the player capsule can walk across the kerb.
+    // Continuous sidewalk to the guard office, with bevelled collision edges.
+    block(x,pavementTop/2,-d,w,pavementTop,h,'#999384');
     const edges=[];
-    for (const end of [-span/2,span/2]) for (const side of [-1,1])
-      edges.push(side*half,0,end,side*(half-0.34),top,end-Math.sign(end)*0.34);
-    world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(edges))!.setTranslation(x,0,centerZ));
-    if (rampLength) {
-      const baseZ=-d+h/2;
-      const points=new Float32Array([
-        -half,0,0, half,0,0, -half,0,-run, half,0,-run,
-        -half,top,-run, half,top,-run
-      ]);
-      const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.BufferAttribute(points,3));
-      geo.setIndex([0,1,5,0,5,4,0,4,2,1,3,5,2,4,5,2,5,3]);
-      const rampMat=material('#cfb48c');
-      rampMat.side=THREE.DoubleSide;
-      const ramp=new THREE.Mesh(geo.toNonIndexed(),rampMat);
-      ramp.geometry.computeVertexNormals();
-      ramp.position.set(x,0,baseZ);
-      ramp.receiveShadow=true;
-      scene.add(ramp);
-      world.createCollider(RAPIER.ColliderDesc.convexHull(points)!.setTranslation(x,0,baseZ));
-    }
+    for (const end of [-h/2,h/2]) for (const side of [-1,1])
+      edges.push(side*w/2,0,end,side*(w/2-0.34),pavementTop,end-Math.sign(end)*0.34);
+    world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(edges))!.setTranslation(x,0,-d));
   }
-  // Square concrete paving and blue-grey tiles along the first building.
-  // The light concrete apron narrows into the Law College approach.
+  // One straight kerb, from the steps at the guard office to the tiled walk.
+  const tileStart=21;
+  const entryLength=tileStart-cabinRear;
+  const entryZ=-(tileStart+cabinRear)/2;
+  block((kerbEdge+tileEdge)/2,pavementTop/2,entryZ,tileEdge-kerbEdge,pavementTop+0.014,entryLength,'#8a8179');
+  for(let i=1;i<9;i++)
+    block((tileEdge-5)/2,pavementTop+0.002,-cabinRear-i*entryLength/9,-5-tileEdge,0.003,0.015,slate);
   const driveway=surface('concrete_wall_004',3,6,'#eee5d6');
   const seam='#887e70';
-  block(-10.2,0.008,-15.05,10.2,0.027,6.0,driveway);
-  block(-3.625,0.008,-15.85,2.95,0.027,4.4,driveway);
-  block(-4.55,0.008,-12.85,1.1,0.027,1.6,driveway);
-  block((-15.3+kerbEdge)/2,0.008,-40.55,15.3+kerbEdge,0.027,45,driveway);
-  for(let d=13.65;d<63;d+=2.2){
-    const end=d<18.05?-2.15:kerbEdge;
-    block((end-15.3)/2,0.024,-d,15.3+end,0.004,0.028,seam);
-  }
-  for(const x of [-12.55,-9.9,-7.25,-4.6]){
-    const end=x<kerbEdge?63.05:18.05;
-    block(x,0.024,-(end+13.65)/2,0.026,0.004,end-13.65,seam);
-  }
+  const driveWidth=kerbEdge-lawFenceX;
+  const driveCenter=(lawFenceX+kerbEdge)/2;
+  const driveEnd=lawPath[1]+lawPath[3]/2;
+  block(driveCenter,0.008,-(driveEnd+start)/2,driveWidth,0.027,driveEnd-start,driveway);
+  for(let d=cabinRear;d<driveEnd;d+=2.2)
+    block(driveCenter,0.024,-d,driveWidth,0.004,0.028,seam);
+  for(let i=1;i<3;i++)
+    block(lawFenceX+driveWidth*i/3,0.024,-(driveEnd+start)/2,0.026,0.004,driveEnd-start,seam);
   for(let d=64;d<junction-4;d+=4)
     block(-12,0.018,-d,5.86,0.003,0.026,'#807665');
-  const lawEnd=lawPath[1]+lawPath[3]/2;
+  const lawEnd=driveEnd;
   const lawLength=buildings[0][4];
   block(-3.45,pavementTop/2,-lawEnd+lawLength/2,3.1,pavementTop,lawLength,'#999384',true);
   const paving=document.createElement('canvas');
@@ -699,39 +691,33 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     scene.add(tiles);
     block((kerbEdge+tileEdge)/2,pavementTop/2,-center,0.18,pavementTop+0.014,length,'#8a8179');
   }
-  tiledWalk((21+lawEnd)/2,lawEnd-21,-3);
+  tiledWalk((tileStart+lawEnd)/2,lawEnd-tileStart,-3);
   tiledWalk(servicePath[1],servicePath[3],servicePath[0]+servicePath[2]/2);
   for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
-  // Return the fence around the planted strip to the enlarged entrance pier.
-  const fenceX=-pierX+0.5;
-  const endDepth=21.96;
-  const runLength=endDepth-pierRear;
-  const midZ=-(endDepth+pierRear)/2;
-  block(fenceX,0.09,midZ,0.22,0.18,runLength,slate);
-  fenceCollider(fenceX,midZ,railWidth,runLength);
-  fenceCollider((fenceX-15.3)/2,-endDepth,15.3+fenceX,railWidth);
-  for(let j=0;j<=4;j++) fencePost(fenceX,-pierRear-j*runLength/4);
-  for(const y of railLevels){
-    block(fenceX,y,midZ,railWidth,railWidth,runLength,fenceGreen);
-    block((fenceX-15.3)/2,y,-endDepth,15.3+fenceX,railWidth,railWidth,fenceGreen);
-  }
-  block((fenceX-16.7)/2,0.045,midZ,16.7+fenceX,0.09,runLength,'#53652f');
-  createPalm(-14.55,-15.6,7.8);
-  createPalm(-15.4,-20.2,6.2);
+  // Preserve the Law fence line and its original posts. No transverse return.
+  const fenceLength=lawEnd-pierRear;
+  const fenceZ=-(lawEnd+pierRear)/2;
+  const planterEdge=-16.75;
+  block(lawFenceX,0.085,fenceZ,0.18,0.17,fenceLength,slate);
+  fenceCollider(lawFenceX,fenceZ,railWidth,fenceLength);
+  for(let d=22;d<lawEnd;d+=3) fencePost(lawFenceX,-d);
+  for(let i=0;i<3;i++) fencePost(lawFenceX,-pierRear-i*(22-pierRear)/3);
+  for(const y of railLevels)
+    block(lawFenceX,y,fenceZ,railWidth,railWidth,fenceLength,fenceGreen);
+  block((lawFenceX+planterEdge)/2,0.045,fenceZ,lawFenceX-planterEdge,0.09,fenceLength,'#53652f');
+  createPalm(lawFenceX-0.74,-15.6,7.8);
+  createPalm(lawFenceX-0.8,-20.2,6.2);
   for(let i=0;i<15;i++){
-    borderPart.position.set(fenceX-0.65,0.46,-13.63-i*0.55);
+    borderPart.position.set(lawFenceX-0.65,0.46,-13.63-i*0.55);
     borderPart.scale.set(7,5+Math.sin(i),6);
     instances.add(bloom,petals,borderPart,new THREE.Color(i%2?'#46602c':'#637a32'));
   }
   const board=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.34),
     new THREE.MeshStandardMaterial({map:signTexture()}));
   board.rotation.y=Math.PI;
-  board.position.set(-13.2,2.97,-pierRear-0.09);
+  board.position.set(lawFenceX,2.97,-pierRear-0.09);
   scene.add(board);
-  block(-13.2,2.97,-pierRear-0.04,1.48,1.68,0.08,ivoryTrim);
-  fenceCollider(-15.3,-42,railWidth,40);
-  for(let d=22;d<63;d+=3) fencePost(-15.3,-d);
-  for(const y of railLevels) block(-15.3,y,-42,railWidth,railWidth,40,fenceGreen);
+  block(lawFenceX,2.97,-pierRear-0.04,1.48,1.68,0.08,ivoryTrim);
   const [parkX,parkD,parkW,parkH] = parking;
   block(parkX,0.008,-parkD,parkW,0.025,parkH,'#777975');
   for (let d=parkD-8;d<=parkD+8;d+=3)
