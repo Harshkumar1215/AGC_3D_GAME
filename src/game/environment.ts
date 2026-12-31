@@ -129,18 +129,7 @@ function palmFactory(instances: StaticInstances, world: RAPIER.World) {
   };
 }
 
-function createRailing(box: ReturnType<typeof createBoxes>, world: RAPIER.World, x1: number, x2: number, z: number): void {
-  const railMat = material('#e0e1db', 0.4, 0.34);
-  const count = Math.floor((x2 - x1) / 0.42);
-  world.createCollider(RAPIER.ColliderDesc.cuboid((x2-x1)/2, 1.14, 0.06)
-    .setTranslation((x1+x2)/2, 1.14, z));
-  for (let i = 0; i <= count; i++) {
-    const x = x1 + 0.0275 + (x2 - x1 - 0.055) * (i / count);
-    box([0.055, 1.93, 0.055], [x, 1.33, z], railMat, false);
-  }
-  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 2.3, z], railMat, false);
-  box([x2 - x1, 0.09, 0.12], [(x1 + x2) / 2, 0.36, z], railMat, false);
-}
+
 
 function createSign(scene: THREE.Scene): void {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(4.28, 0.22, 12, 96), material('#946346', 0.45, 0.22));
@@ -311,10 +300,10 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     block(0,y,-8.84,cabinWidth,0.035,0.04,slate);
   // Service window facing the inbound lane, clear of the sliding grille.
   const cabinEdge = cabinWidth/2;
-  const frame = material('#e1d6c1');
-  block(-cabinEdge-0.035,1.75,-10.6,0.07,1.32,2.2,frame);
+  const cabinFrame = material('#e1d6c1');
+  block(-cabinEdge-0.035,1.75,-10.6,0.07,1.32,2.2,cabinFrame);
   block(-cabinEdge-0.08,1.75,-10.6,0.04,1.16,2.04,glass);
-  block(-cabinEdge-0.11,1.75,-10.6,0.04,1.16,0.055,frame);
+  block(-cabinEdge-0.11,1.75,-10.6,0.04,1.16,0.055,cabinFrame);
   block(-cabinEdge-0.13,1.06,-10.6,0.26,0.08,2.32,slate);
   for (const i of [-1,0,1]) {
     const top = i===0 ? 8.25 : 8.9;
@@ -358,7 +347,34 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
       block(side*1.9,y,-8.82,3.72,0.17,0.08,inset);
   }
   block(0,0.17,-5,cabinWidth,0.34,4.1,'#435431',true);
-  createRailing(box,world,-cabinEdge,cabinEdge,-2.95);
+  // Match the Law College fence. Keep the corner posts inside the cabin width.
+  const fenceGreen = '#355340';
+  const postWidth = 0.055, railWidth = 0.07, fenceHeight = 1.1;
+  const railLevels = [0.52,1.04];
+  const fencePost = (x:number,z:number) =>
+    block(x,fenceHeight/2,z,postWidth,fenceHeight,postWidth,fenceGreen);
+  const frontZ = -2.95, cabinFace = -10.45 + 3.2/2;
+  const sideLength = frontZ - cabinFace;
+  const halfSpan = cabinEdge - railWidth/2;
+  const frontBays = Math.ceil(2*halfSpan/3);
+  const sideBays = Math.ceil(sideLength/3);
+  for(let i=0;i<=frontBays;i++)
+    fencePost(-halfSpan+i*2*halfSpan/frontBays,frontZ);
+  for(const y of railLevels)
+    block(0,y,frontZ,cabinWidth,railWidth,railWidth,fenceGreen);
+  const fenceCollider = (x:number,z:number,w:number,d:number) =>
+    world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,fenceHeight/2,d/2)
+      .setTranslation(x,fenceHeight/2,z));
+  fenceCollider(0,frontZ,cabinWidth,railWidth);
+  for(const side of [-1,1]){
+    const x=side*halfSpan;
+    const centerZ=(frontZ+cabinFace)/2;
+    for(let i=1;i<=sideBays;i++)
+      fencePost(x,frontZ-i*(sideLength-postWidth/2)/sideBays);
+    for(const y of railLevels)
+      block(x,y,centerZ,railWidth,railWidth,sideLength,fenceGreen);
+    fenceCollider(x,centerZ,railWidth,sideLength);
+  }
   createGarden(scene);
   const strip=cabinWidth/12;
   const border=new THREE.BoxGeometry(strip,0.31,0.34);
@@ -581,8 +597,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   tiledWalk((21+lawEnd)/2,lawEnd-21,-3);
   tiledWalk(servicePath[1],servicePath[3],servicePath[0]+servicePath[2]/2);
   for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
-  for(let d=22;d<63;d+=3) block(-15.3,0.55,-d,0.055,1.1,0.055,'#355340');
-  for(const y of [0.52,1.04]) block(-15.3,y,-42,0.07,0.07,40,'#355340');
+  for(let d=22;d<63;d+=3) fencePost(-15.3,-d);
+  for(const y of railLevels) block(-15.3,y,-42,railWidth,railWidth,40,fenceGreen);
   const [parkX,parkD,parkW,parkH] = parking;
   block(parkX,0.008,-parkD,parkW,0.025,parkH,'#777975');
   for (let d=parkD-8;d<=parkD+8;d+=3)
