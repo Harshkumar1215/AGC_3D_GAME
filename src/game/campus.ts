@@ -5,7 +5,10 @@ export const cabinWidth = 8;
 export const cabinFront = start - 3.2;
 export const cabinDepth = 3.2 * 1.5;
 export const cabinCenter = cabinFront + cabinDepth/2;
-export const pierX = gateSpan/2 - 2.68/2;
+export const pierWidth = 3.4;
+export const pierDepth = 4.8;
+export const pierX = (gateSpan-pierWidth)/2;
+export const pierRear = 8.38+pierDepth;
 const lawLength = 45;
 export const junction = start + 175;
 const lawEnd = start + 6 + lawLength;
@@ -37,7 +40,7 @@ export const lawPath: Rect = [(kerbEdge-5)/2,(15+lawEnd)/2,-5-kerbEdge,lawEnd-15
 const thirdEnd = thirdDepth + thirdLength/2;
 export const servicePath: Rect = [(kerbEdge+frontage)/2,(powerStart+thirdEnd)/2,frontage-kerbEdge,thirdEnd-powerStart];
 export const paths: Rect[] = [
-  [9,12,4,6],[3,15,16,3],lawPath,servicePath,[20,147,3,70],
+  [8,16.35,4,4.6],[1.425,15.85,7.15,4.4],lawPath,servicePath,[20,147,3,70],
   [8,147,20,3],[126,261,54,4],[145,285,4,49],[126,310,54,4],
   [65,266,68,4],[65,303,68,4],[33,285,4,38],[117,181,4,12],
   [18,252,22,4],[-18,182,10,3]

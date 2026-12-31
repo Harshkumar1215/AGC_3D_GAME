@@ -1,7 +1,7 @@
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
+import { pierWidth, pierDepth, pierRear, cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, pierX, junction } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -180,19 +180,28 @@ function createGarden(scene: THREE.Scene): void {
 
 // Two hinged leaves per lane. Both swing toward negative Z (campus).
 function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
-  const inner=cabinWidth/2+0.09, outer=pierX-1.34-0.09;
-  const hingeZ=-10-3.24/2;
+  const inner=cabinWidth/2+0.09, outer=pierX-pierWidth/2-0.09;
+  const hingeZ=-pierRear;
   const length=(outer-inner)/2-0.025;
   const bars:THREE.BoxGeometry[]=[];
   function bar(x:number,y:number,width:number,height:number,depth:number){
     bars.push(new THREE.BoxGeometry(width,height,depth).translate(x,y,0));
   }
-  for(const x of [0.045,length/2,length-0.045]) bar(x,1.55,0.09,2.92,0.105);
-  for(let i=1;i<18;i++) bar(length/2,0.1+i*0.16,length,0.033,0.055);
-  for(const y of [0.13,0.75,2.38,2.97]) bar(length/2,y,length,0.085,0.105);
-  for(const y of [0.36,1.54,2.74]) bar(0,y,0.17,0.25,0.15);
+  // Stainless frame, twin kick rails and closely spaced horizontal slats.
+  const bottom=0.19, top=3.22, mid=(bottom+top)/2;
+  for(const x of [0.045,length-0.045]) bar(x,mid,0.09,top-bottom,0.105);
+  bar(length/2,mid,0.048,top-bottom,0.082);
+  for(let i=1;i<19;i++){
+    const y=bottom+i*(top-bottom)/19;
+    bar(length/2,y,length, i===13 ? 0.14 : 0.038,0.055);
+    if(i%3===0) bar(length/2,y+0.06,length,0.021,0.045);
+  }
+  for(const y of [bottom+0.045,0.49,top-0.045]) bar(length/2,y,length,0.09,0.105);
+  for(const y of [0.42,1.54,2.91]) bar(0,y,0.21,0.22,0.15);
+  bar(length-0.17,1.42,0.3,0.14,0.125);
+  bar(length-0.13,1.42,0.035,0.32,0.165);
   const geometry=mergeGeometries(bars);
-  const finish=material('#f3f1e8',0.37,0.26);
+  const finish=material('#d9dce0',0.24,0.6);
   const lanes=[-1,1].map(side=>{
     const leaves=[inner,outer].map((edge,i)=>{
       const direction=i===0?side:-side;
@@ -203,8 +212,8 @@ function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
       scene.add(mesh);
       const body=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()
         .setTranslation(mesh.position.x,0,hingeZ));
-      world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,1.46,0.055)
-        .setTranslation(direction*length/2,1.55,0),body);
+      world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,(top-bottom)/2,0.055)
+        .setTranslation(direction*length/2,mid,0),body);
       return {mesh,body,direction};
     });
     return {side,leaves,progress:0,open:false};
@@ -332,20 +341,38 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const sandstone = material('#ac8c75');
   const inset = material('#37353a');
   const steelGate = material('#d9d9cf',0.32,0.43);
-  function gatePier(x:number,z:number) {
-    block(x,4.9,z,2.64,9.8,3.2,sandstone,true);
-    for (let y=0.35;y<9.5;y+=0.94) {
-      block(x,y,z,2.68,0.24,3.24,inset);
-      block(x,y+0.19,z,2.68,0.055,3.24,inset);
-      block(x,y+0.55,z,2.66,0.018,3.22,slate);
+  function gatePier(x:number) {
+    const z=-pierRear+pierDepth/2;
+    block(x,4.9,z,pierWidth-0.04,9.8,pierDepth-0.04,stone,true);
+    for(let y=0.35;y<9.5;y+=0.94){
+      block(x,y,z,pierWidth,0.19,pierDepth,inset);
+      block(x,y+0.17,z,pierWidth,0.052,pierDepth,inset);
+      block(x,y+0.55,z,pierWidth-0.02,0.018,pierDepth-0.02,slate);
     }
-    block(x,9.94,z,2.68,0.32,3.24,sandstone);
+    block(x,9.94,z,pierWidth,0.32,pierDepth,sandstone);
   }
   // Keep the street face and canopy overhang fixed as the office extends inward.
   block(0,2.56,-cabinCenter,cabinWidth,5.12,cabinDepth,sandstone,true);
   block(0,5.28,-cabinCenter+0.35,9,0.32,cabinDepth+0.7,'#725435');
   for (let y=0.4;y<5;y+=0.45)
     block(0,y,-8.84,cabinWidth,0.035,0.04,slate);
+  // Campus-facing guard room: sandstone courses, white transom door and landing.
+  const rear=-(cabinFront+cabinDepth);
+  const doorX=-2.94;
+  const ivoryTrim=material('#ede8dd',0.56);
+  block(0,2.56,rear-0.025,cabinWidth,5.12,0.05,stone);
+  for(let i=1;i<=14;i++) block(0,i*0.35,rear-0.06,cabinWidth,0.017,0.025,'#866f59');
+  block(0,5.28,rear-0.24,9,0.33,0.52,ivoryTrim);
+  block(0,0.09,rear-0.08,8,0.18,0.18,slate);
+  block(doorX,1.69,rear-0.105,1.47,3.02,0.11,'#756c5f');
+  block(doorX,1.69,rear-0.17,1.36,2.94,0.075,ivoryTrim);
+  block(doorX,2.38,rear-0.22,1.14,1.36,0.03,glass);
+  block(doorX,0.93,rear-0.22,1.13,1.24,0.03,'#d1d3cf');
+  block(doorX+0.54,1.52,rear-0.28,0.065,0.27,0.075,slate);
+  block(doorX+0.47,1.58,rear-0.32,0.21,0.045,0.065,steelGate);
+  block(doorX,0.105,rear-0.44,1.7,0.21,0.88,concrete,true);
+  block(doorX,0.06,rear-1,1.86,0.12,0.28,stone,true);
+  for(const x of [-1.82,1.82]) block(x,4.62,rear-0.11,0.16,0.24,0.11,slate);
   // Service window facing the inbound lane, ahead of the hinge line.
   const cabinEdge = cabinWidth/2;
   const cabinFrame = material('#e1d6c1');
@@ -374,16 +401,30 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   createSign(scene);
   for (const side of [-1,1]) {
     const x = side * pierX;
-    gatePier(x,-10);
+    gatePier(x);
     for (let j=0;j<6;j++)
       block(side*(4.3+j*1.53),11-(4.3+j*1.53-7.85)*Math.tan(0.25),-8.58,0.028,1.62,0.035,inset,false,-side*0.25);
     for (const [y,h,finish] of [[11,1.65,sandstone],[10.13,0.14,slate],[11.88,0.14,slate]] as const)
       block(side*7.85,y,-9.6,12.25,h,2,finish,false,-side*0.25);
+    // Light-coloured panel joints on the inner arch only.
+    block(side*7.85,11,-10.69,12.25,1.68,0.16,concrete,false,-side*0.25);
+    block(side*7.85,11,-10.78,12.25,0.022,0.025,slate,false,-side*0.25);
+    for(let i=0;i<6;i++){
+      const u=4.3+i*1.53;
+      block(side*u,11-(u-7.85)*Math.tan(0.25),-10.78,0.024,1.69,0.025,slate,false,-side*0.25);
+    }
     block(side*52.4,2.3,-10,75.2,4.6,1,'#978772',true);
     block(side*52.4,4.65,-10,75.2,0.2,1.3,slate);
     for (let i=0;i<10;i++)
       createPalm(side*(21+i*6),-13-(i%3),7+i%5);
   }
+  const reverseSign=new THREE.Mesh(new THREE.CylinderGeometry(4.26,4.26,0.24,96),inset);
+  reverseSign.rotation.x=Math.PI/2;
+  reverseSign.position.set(0,12.6,-10.94);
+  scene.add(reverseSign);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(4.19,0.16,10,96),stone);
+  rim.position.set(0,12.6,-11.07);
+  scene.add(rim);
   const updateGates=entranceGates(scene,world);
   for (const side of [-1,1]) {
     for(const y of [1.05,2.15,3.25,4.35])
@@ -576,7 +617,11 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   for (const [i,path] of paths.entries()) {
     const [x,d,w,h]=path;
     if (path!==lawPath && path!==servicePath) {
-      block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
+      if(i===1){
+        block(x,pavementTop/2,-d,w,pavementTop,h,concrete,true);
+        block(x-w/2+0.075,pavementTop/2,-d,0.15,pavementTop+0.01,h,'#a59580');
+        for(let k=1;k<6;k++) block(x,pavementTop+0.002,-d+h/2-k*h/6,w,0.003,0.015,slate);
+      }else block(x,0.028+i*0.001,-d,w,0.035,h,'#cfb48c');
       continue;
     }
     // Raised entrance sidewalk with matching ramp surfaces and physics.
@@ -610,7 +655,22 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     }
   }
   // Square concrete paving and blue-grey tiles along the first building.
-  for(let d=16;d<junction-4;d+=4)
+  // The light concrete apron narrows into the Law College approach.
+  const driveway=surface('concrete_wall_004',3,6,'#eee5d6');
+  const seam='#887e70';
+  block(-10.2,0.008,-15.05,10.2,0.027,6.0,driveway);
+  block(-3.625,0.008,-15.85,2.95,0.027,4.4,driveway);
+  block(-5.05,0.008,-12.85,2.1,0.027,1.6,driveway);
+  block((-15.3+kerbEdge)/2,0.008,-40.55,15.3+kerbEdge,0.027,45,driveway);
+  for(let d=13.65;d<63;d+=2.2){
+    const end=d<18.05?-2.15:kerbEdge;
+    block((end-15.3)/2,0.024,-d,15.3+end,0.004,0.028,seam);
+  }
+  for(const x of [-12.55,-9.9,-7.25,-4.6]){
+    const end=x<kerbEdge?63.05:18.05;
+    block(x,0.024,-(end+13.65)/2,0.026,0.004,end-13.65,seam);
+  }
+  for(let d=64;d<junction-4;d+=4)
     block(-12,0.018,-d,5.86,0.003,0.026,'#807665');
   const lawEnd=lawPath[1]+lawPath[3]/2;
   const lawLength=buildings[0][4];
@@ -642,6 +702,33 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   tiledWalk((21+lawEnd)/2,lawEnd-21,-3);
   tiledWalk(servicePath[1],servicePath[3],servicePath[0]+servicePath[2]/2);
   for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
+  // Return the fence around the planted strip to the enlarged entrance pier.
+  const fenceX=-pierX+0.5;
+  const endDepth=21.96;
+  const runLength=endDepth-pierRear;
+  const midZ=-(endDepth+pierRear)/2;
+  block(fenceX,0.09,midZ,0.22,0.18,runLength,slate);
+  fenceCollider(fenceX,midZ,railWidth,runLength);
+  fenceCollider((fenceX-15.3)/2,-endDepth,15.3+fenceX,railWidth);
+  for(let j=0;j<=4;j++) fencePost(fenceX,-pierRear-j*runLength/4);
+  for(const y of railLevels){
+    block(fenceX,y,midZ,railWidth,railWidth,runLength,fenceGreen);
+    block((fenceX-15.3)/2,y,-endDepth,15.3+fenceX,railWidth,fenceGreen);
+  }
+  block((fenceX-16.7)/2,0.045,midZ,16.7+fenceX,0.09,runLength,'#53652f');
+  createPalm(-14.55,-15.6,7.8);
+  createPalm(-15.4,-20.2,6.2);
+  for(let i=0;i<15;i++){
+    borderPart.position.set(fenceX-0.65,0.46,-13.63-i*0.55);
+    borderPart.scale.set(7,5+Math.sin(i),6);
+    instances.add(bloom,petals,borderPart,new THREE.Color(i%2?'#46602c':'#637a32'));
+  }
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.34),
+    new THREE.MeshStandardMaterial({map:signTexture()}));
+  board.rotation.y=Math.PI;
+  board.position.set(-13.2,2.97,-pierRear-0.09);
+  scene.add(board);
+  block(-13.2,2.97,-pierRear-0.04,1.48,1.68,0.08,ivoryTrim);
   fenceCollider(-15.3,-42,railWidth,40);
   for(let d=22;d<63;d+=3) fencePost(-15.3,-d);
   for(const y of railLevels) block(-15.3,y,-42,railWidth,railWidth,40,fenceGreen);
