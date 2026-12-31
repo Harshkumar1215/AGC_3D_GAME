@@ -14,11 +14,6 @@ import { GameUI } from './UI';
 type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
 
 const CAMERA_FOV = 65;
-const CAMERA_DEFAULT_DISTANCE = 3.5;
-const CAMERA_MIN_DISTANCE = 2;
-const CAMERA_MAX_DISTANCE = 6;
-const CAMERA_TARGET_HEIGHT = 1.76;
-const CAMERA_DEFAULT_HEIGHT = 1.85;
 const PLAYER_MODEL_GROUND_OFFSET = 0.86;
 
 export class Game {
@@ -27,7 +22,6 @@ export class Game {
   private readonly dust = dustCloud(this.scene);
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
   private readonly entranceDestination = new THREE.Vector3(-9, 0.9, -8.4);
-  private readonly raycaster = new THREE.Raycaster();
   private readonly effects = new CameraEffects();
   private renderer!: THREE.WebGLRenderer;
   private world!: RAPIER.World;
@@ -39,15 +33,10 @@ export class Game {
   private paused = false;
   private previousEscape = false;
   private cameraYaw = -0.13;
-  private firstPerson = true;
   private readonly hands = new FirstPerson();
   private pitch = -0.035;
-  private cameraHeight = CAMERA_DEFAULT_HEIGHT;
-  private cameraDistance = CAMERA_DEFAULT_DISTANCE;
-  private targetCameraDistance = CAMERA_DEFAULT_DISTANCE;
   private lastTime = 0;
   private quality: QualityPreset = matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
-  private readonly blockers: THREE.Object3D[] = [];
   private currentSprint = false;
 
   constructor(root: HTMLElement) {
@@ -95,26 +84,11 @@ export class Game {
     await Promise.all([RAPIER.init(), sky]);
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     buildEnvironment(this.scene, this.world);
-    this.scene.traverse((object) => {
-      const isSolidCylinder = object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry;
-      if (object.userData.cameraBlocker || isSolidCylinder) this.blockers.push(object);
-    });
     this.traffic = new Traffic(this.scene, this.world);
     this.player = new PlayerController(this.world, this.scene);
     // Populate the physics query structures before the first ground check.
     this.world.step();
-    const initialPosition = this.player.position();
-    const initialGroundY = initialPosition.y - PLAYER_MODEL_GROUND_OFFSET;
-    this.camera.position.set(
-      initialPosition.x,
-      initialGroundY + CAMERA_DEFAULT_HEIGHT,
-      initialPosition.z + CAMERA_DEFAULT_DISTANCE,
-    );
-    this.camera.lookAt(
-      initialPosition.x,
-      initialGroundY + CAMERA_TARGET_HEIGHT,
-      initialPosition.z,
-    );
+    this.updateCamera();
     this.input = new InputManager(this.renderer.domElement);
     this.ui = new GameUI({
       onPauseChange: (paused) => { this.paused = paused; this.sound.pause(paused); if (paused && document.pointerLockElement) document.exitPointerLock(); },
@@ -123,22 +97,13 @@ export class Game {
       onCameraReset: () => {
         this.pitch = -0.035;
         this.cameraYaw = this.player.group.rotation.y;
-        this.cameraHeight = CAMERA_DEFAULT_HEIGHT;
-        this.targetCameraDistance = CAMERA_DEFAULT_DISTANCE;
       },
-    });
-    window.addEventListener('keydown', event => {
-      if (event.code !== 'KeyV' || event.repeat || this.paused) return;
-      this.firstPerson = !this.firstPerson;
-      this.cameraHeight = CAMERA_DEFAULT_HEIGHT;
-      this.pitch = -0.035;
     });
     document.querySelector<HTMLSelectElement>('#quality-select')!.value = this.quality;
     this.applyQuality(this.quality);
     new ResizeObserver(this.resize).observe(this.root);
 
     window.addEventListener('resize', this.resize);
-    this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: true });
     this.renderer.setAnimationLoop(this.frame);
   }
 
@@ -153,14 +118,6 @@ export class Game {
     this.effects.resize(this.renderer, this.quality === 'high' || this.quality === 'ultra');
   };
 
-  private readonly onWheel = (event: WheelEvent): void => {
-    this.targetCameraDistance = THREE.MathUtils.clamp(
-      this.targetCameraDistance + event.deltaY * 0.004,
-      CAMERA_MIN_DISTANCE,
-      CAMERA_MAX_DISTANCE,
-    );
-  };
-
   private readonly frame = (time: number): void => {
     const dt = this.lastTime ? Math.min((time - this.lastTime) / 1000, 0.05) : 1 / 60;
     this.lastTime = time;
@@ -169,12 +126,7 @@ export class Game {
     if (!this.paused) {
       this.cameraYaw = this.input.readCamera(this.cameraYaw);
       const vertical = this.input.readCameraVerticalDelta();
-      if (this.firstPerson) this.pitch = THREE.MathUtils.clamp(this.pitch - vertical * 0.003, -1.54, 1.35);
-      else this.cameraHeight = THREE.MathUtils.clamp(
-        this.cameraHeight - vertical * 0.008,
-        1.7,
-        4.2,
-      );
+      this.pitch = THREE.MathUtils.clamp(this.pitch - vertical * 0.003, -1.54, 1.35);
       const movement = this.input.movement();
       this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
       this.player.update(dt, movement, this.cameraYaw);
@@ -182,7 +134,7 @@ export class Game {
       this.world.timestep = dt;
       this.world.step();
     }
-    this.updateCamera(dt);
+    this.updateCamera();
     const sun = this.scene.children.find(o => o instanceof THREE.DirectionalLight);
     if (sun instanceof THREE.DirectionalLight) {
       const x = Math.round(this.camera.position.x / 10)*10;
@@ -201,45 +153,18 @@ export class Game {
     );
     this.dust(this.paused ? 0 : dt,this.camera,this.quality !== 'low');
     this.effects.render(this.renderer, this.scene, this.camera, this.paused || this.quality === 'low' ? 0 : dt);
-    this.hands.render(this.renderer,this.camera,this.player,this.paused ? 0 : dt,this.firstPerson);
+    this.hands.render(this.renderer, this.camera, this.player, this.paused ? 0 : dt);
   };
 
-  private updateCamera(dt: number): void {
+  private updateCamera(): void {
     const playerPosition = this.player.position();
     const groundY = playerPosition.y - PLAYER_MODEL_GROUND_OFFSET;
-    this.player.setView(this.firstPerson, this.cameraYaw);
-    if (this.firstPerson) {
-      this.camera.position.set(playerPosition.x, groundY + 1.72, playerPosition.z);
-      this.camera.rotation.set(this.pitch, this.cameraYaw, 0, 'YXZ');
-      return;
-    }
-    const lookTarget = new THREE.Vector3(
-      playerPosition.x,
-      groundY + CAMERA_TARGET_HEIGHT,
-      playerPosition.z,
-    );
-    const horizontal = new THREE.Vector3(Math.sin(this.cameraYaw), 0, Math.cos(this.cameraYaw));
-    const verticalOffset = this.cameraHeight - CAMERA_TARGET_HEIGHT;
-    const desiredOffset = horizontal.clone().multiplyScalar(this.targetCameraDistance);
-    desiredOffset.y = verticalOffset;
-    const desiredLength = desiredOffset.length();
-    const desiredDirection = desiredOffset.clone().normalize();
-    this.raycaster.set(lookTarget, desiredDirection);
-    this.raycaster.far = desiredLength;
-    const hit = this.raycaster.intersectObjects(this.blockers, true)[0];
-    const allowedLength = hit ? Math.max(0.35, hit.distance - 0.25) : desiredLength;
-    const allowedHorizontalDistance = Math.min(
-      this.targetCameraDistance,
-      allowedLength * this.targetCameraDistance / desiredLength,
-    );
-    const distanceDamping = 1 - Math.exp(-dt * (hit ? 22 : 5));
-    this.cameraDistance += (allowedHorizontalDistance - this.cameraDistance) * distanceDamping;
-    const cameraOffset = horizontal.multiplyScalar(this.cameraDistance);
-    cameraOffset.y = verticalOffset;
-    const destination = lookTarget.clone().add(cameraOffset);
-    const followDamping = 1 - Math.exp(-dt * 12);
-    this.camera.position.lerp(destination, followDamping);
-    this.camera.lookAt(lookTarget);
+    this.player.group.rotation.y = this.cameraYaw;
+    // Lean over the chest when looking down, staying inside the capsule.
+    const lean = 0.23 * THREE.MathUtils.smoothstep(-this.pitch,0.45,1.5);
+    this.camera.position.set(playerPosition.x-lean*Math.sin(this.cameraYaw), groundY + 1.72,
+      playerPosition.z-lean*Math.cos(this.cameraYaw));
+    this.camera.rotation.set(this.pitch, this.cameraYaw, 0, 'YXZ');
   }
 
   private applyQuality(preset: QualityPreset): void {

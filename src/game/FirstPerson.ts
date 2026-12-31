@@ -72,8 +72,7 @@ export class FirstPerson {
     this.scene.add(key,new THREE.HemisphereLight('#f1f6ff','#b59884',1.55),...this.arms.map(a=>a.arm));
   }
 
-  render(renderer:THREE.WebGLRenderer, view:THREE.PerspectiveCamera, player:PlayerController, dt:number, enabled:boolean){
-    if(!enabled){this.active=false;return;}
+  render(renderer:THREE.WebGLRenderer, view:THREE.PerspectiveCamera, player:PlayerController, dt:number){
     if(this.camera.aspect!==view.aspect){
       this.camera.aspect=view.aspect;
       this.camera.updateProjectionMatrix();
@@ -98,12 +97,12 @@ export class FirstPerson {
       const side=i?1:-1;
       const swing=wave*side*this.pace;
       const reach=this.air*0.045;
-      arm.position.set(side*((0.285+down*0.075)*width-swing*0.045)+this.sway.x,
-        -0.29+0.005*Math.sin(this.time*2.4)+0.055*swing+0.042*this.pace+reach+this.sway.y,
-        -0.51-0.066*swing-reach);
-      arm.rotation.set(0.52+0.14*swing,side*0.41,side*(-0.5+0.16*this.air),'YXZ');
-      palm.rotation.x=-0.34+0.12*swing;
-      fingers.rotation.x=-0.23-0.64*this.pace+0.44*this.air;
+      arm.position.set(side*((0.252+down*0.085)*width-swing*0.045)+this.sway.x,
+        -0.254+0.005*Math.sin(this.time*2.4)+0.055*swing+0.042*this.pace+reach+this.sway.y,
+        -0.535-0.066*swing-reach);
+      arm.rotation.set(0.45+0.14*swing,side*0.41,side*(-0.32+0.16*this.air),'YXZ');
+      palm.rotation.x=-0.19+0.12*swing;
+      fingers.rotation.x=-0.08-0.64*this.pace+0.44*this.air;
     });
     // Separate depth keeps nearby walls from cutting through the hands.
     const clear=renderer.autoClear;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 type MovementInput = { x: number; y: number; lift: number; sprint: boolean; jump: boolean };
@@ -8,22 +9,13 @@ export class PlayerController {
   private readonly world: RAPIER.World;
   private readonly body: RAPIER.RigidBody;
   private readonly scene: THREE.Scene;
-  private yaw = 0;
   private walkCycle = 0;
-  private readonly upperBody = new THREE.Group();
-  private torso!: THREE.Mesh;
   get stride() { return this.walkCycle; }
   get airborne() { return this.flying || !this.grounded; }
 
-  setView(firstPerson:boolean, cameraYaw:number) {
-    this.upperBody.visible = !firstPerson;
-    this.torso.scale.z = firstPerson ? 0.52 : 1;
-    this.group.rotation.y = firstPerson ? cameraYaw : this.yaw;
-  }
   flying = false;
   private grounded = false;
   private readonly legs: THREE.Group[] = [];
-  private readonly arms: THREE.Group[] = [];
   private readonly velocity = new THREE.Vector3();
   lastSpeed = 0;
 
@@ -68,13 +60,8 @@ export class PlayerController {
     this.body.setLinvel({ x: this.velocity.x, y: this.velocity.y, z: this.velocity.z }, true);
     this.lastSpeed = Math.hypot(this.velocity.x, this.velocity.z);
 
-    if (direction.lengthSq() > 0.025) {
-      const targetYaw = Math.atan2(-direction.x, -direction.z);
-      this.yaw = this.lerpAngle(this.yaw, targetYaw, Math.min(1, dt * 10));
-    }
     const position = this.body.translation();
     this.group.position.set(position.x, position.y, position.z);
-    this.group.rotation.y = this.yaw;
     this.animate(dt, this.flying ? 0 : this.lastSpeed, running);
     if (!this.flying && this.lastSpeed > 0.5) this.group.position.y += Math.abs(Math.sin(this.walkCycle * 2)) * 0.025;
   }
@@ -89,28 +76,14 @@ export class PlayerController {
   }
 
   private buildCharacter(): void {
-    const skin = new THREE.MeshStandardMaterial({ color: '#b67f5c', roughness: 0.78 });
     const shirt = new THREE.MeshStandardMaterial({ color: '#17191b', roughness: 0.84 });
     const denim = new THREE.MeshStandardMaterial({ color: '#254d78', roughness: 0.88 });
     const shoe = new THREE.MeshStandardMaterial({ color: '#ececea', roughness: 0.72 });
-    const hair = new THREE.MeshStandardMaterial({ color: '#211b18', roughness: 0.95 });
-    const addCapsule = (radius: number, length: number, material: THREE.Material, y: number): THREE.Mesh => {
-      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 4, 8), material);
-      mesh.position.y = y;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
-      return mesh;
-    };
-    this.group.add(this.upperBody);
-    this.torso = addCapsule(0.27, 0.42, shirt, 0.1);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), skin);
-    head.position.set(0, 0.67, -0.015);
-    head.castShadow = true;
-    this.upperBody.add(head);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.195, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), hair);
-    hairCap.position.copy(head.position).add(new THREE.Vector3(0, 0.025, 0));
-    this.upperBody.add(hairCap);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.42, 4, 8), shirt);
+    torso.position.set(0, 0.1, 0.07);
+    torso.scale.z = 0.48;
+    torso.castShadow = torso.receiveShadow = true;
+    this.group.add(torso);
     for (const x of [-0.13, 0.13]) {
       const leg = new THREE.Group();
       leg.position.set(x, -0.39, 0);
@@ -118,25 +91,20 @@ export class PlayerController {
       trousers.position.y = -0.12;
       trousers.castShadow = true;
       leg.add(trousers);
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.3), shoe);
+      const foot = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.105, 0.3, 3, 0.05), shoe);
       foot.position.set(0, -0.42, -0.065);
       foot.castShadow = true;
       leg.add(foot);
+      const sole = new THREE.Mesh(new RoundedBoxGeometry(0.164,0.032,0.305,2,0.016),shirt);
+      sole.position.set(0,-0.458,-0.065);
+      leg.add(sole);
+      for (let i=0;i<3;i++) {
+        const lace = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.008,0.009),denim);
+        lace.position.set(0,-0.365,-0.105-i*0.021);
+        leg.add(lace);
+      }
       this.legs.push(leg);
       this.group.add(leg);
-    }
-    for (const x of [-0.32, 0.32]) {
-      const arm = new THREE.Group();
-      arm.position.set(x, 0.28, 0);
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.32, 4, 8), shirt);
-      upper.position.y = -0.18;
-      upper.castShadow = true;
-      arm.add(upper);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skin);
-      hand.position.y = -0.39;
-      arm.add(hand);
-      this.arms.push(arm);
-      this.upperBody.add(arm);
     }
   }
 
@@ -146,12 +114,5 @@ export class PlayerController {
     const swing = moving ? Math.sin(this.walkCycle) * (running ? 0.65 : 0.4) : 0;
     this.legs[0].rotation.x = swing;
     this.legs[1].rotation.x = -swing;
-    this.arms[0].rotation.x = -swing * 0.72;
-    this.arms[1].rotation.x = swing * 0.72;
-  }
-
-  private lerpAngle(from: number, to: number, alpha: number): number {
-    const delta = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-    return from + delta * alpha;
   }
 }
