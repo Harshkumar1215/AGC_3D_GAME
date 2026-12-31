@@ -178,7 +178,56 @@ function createGarden(scene: THREE.Scene): void {
   scene.add(grass);
 }
 
-export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void {
+// Two hinged leaves per lane. Both swing toward negative Z (campus).
+function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
+  const inner=cabinWidth/2+0.09, outer=pierX-1.34-0.09;
+  const hingeZ=-10-3.24/2;
+  const length=(outer-inner)/2-0.025;
+  const bars:THREE.BoxGeometry[]=[];
+  function bar(x:number,y:number,width:number,height:number,depth:number){
+    bars.push(new THREE.BoxGeometry(width,height,depth).translate(x,y,0));
+  }
+  for(const x of [0.045,length/2,length-0.045]) bar(x,1.55,0.09,2.92,0.105);
+  for(let i=1;i<18;i++) bar(length/2,0.1+i*0.16,length,0.033,0.055);
+  for(const y of [0.13,0.75,2.38,2.97]) bar(length/2,y,length,0.085,0.105);
+  for(const y of [0.36,1.54,2.74]) bar(0,y,0.17,0.25,0.15);
+  const geometry=mergeGeometries(bars);
+  const finish=material('#f3f1e8',0.37,0.26);
+  const lanes=[-1,1].map(side=>{
+    const leaves=[inner,outer].map((edge,i)=>{
+      const direction=i===0?side:-side;
+      const mesh=new THREE.Mesh(geometry,finish);
+      mesh.position.set(side*edge,0,hingeZ);
+      mesh.scale.x=direction;
+      mesh.castShadow=mesh.receiveShadow=true;
+      scene.add(mesh);
+      const body=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()
+        .setTranslation(mesh.position.x,0,hingeZ));
+      world.createCollider(RAPIER.ColliderDesc.cuboid(length/2,1.46,0.055)
+        .setTranslation(direction*length/2,1.55,0),body);
+      return {mesh,body,direction};
+    });
+    return {side,leaves,progress:0,open:false};
+  });
+  return (dt:number, player:THREE.Vector3)=>{
+    for(const lane of lanes){
+      const lateral=Math.abs(player.x-lane.side*(inner+outer)/2);
+      const distance=Math.abs(player.z-hingeZ);
+      // Allow a sprinting player to clear the full swing before closing.
+      lane.open=lane.open ? lateral<9 && distance<16 : lateral<7 && distance<12 && player.y<6;
+      const next=THREE.MathUtils.clamp(lane.progress+(lane.open?dt:-dt)/1.15,0,1);
+      if(next===lane.progress) continue;
+      lane.progress=next;
+      const angle=THREE.MathUtils.smoothstep(next,0,1)*Math.PI/2;
+      for(const {mesh,body,direction} of lane.leaves){
+        mesh.rotation.y=direction*angle;
+        body.setNextKinematicRotation(mesh.quaternion);
+      }
+    }
+  };
+}
+
+export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const instances = new StaticInstances();
   const box = createBoxes(instances, world);
   const createPalm = palmFactory(instances, world);
@@ -297,13 +346,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
   block(0,5.28,-cabinCenter+0.35,9,0.32,cabinDepth+0.7,'#725435');
   for (let y=0.4;y<5;y+=0.45)
     block(0,y,-8.84,cabinWidth,0.035,0.04,slate);
-  // Service window facing the inbound lane, clear of the sliding grille.
+  // Service window facing the inbound lane, ahead of the hinge line.
   const cabinEdge = cabinWidth/2;
   const cabinFrame = material('#e1d6c1');
-  block(-cabinEdge-0.035,1.75,-10.6,0.07,1.32,2.2,cabinFrame);
-  block(-cabinEdge-0.08,1.75,-10.6,0.04,1.16,2.04,glass);
-  block(-cabinEdge-0.11,1.75,-10.6,0.04,1.16,0.055,cabinFrame);
-  block(-cabinEdge-0.13,1.06,-10.6,0.26,0.08,2.32,slate);
+  block(-cabinEdge-0.035,1.75,-10.25,0.07,1.32,2.2,cabinFrame);
+  block(-cabinEdge-0.08,1.75,-10.25,0.04,1.16,2.04,glass);
+  block(-cabinEdge-0.11,1.75,-10.25,0.04,1.16,0.055,cabinFrame);
+  block(-cabinEdge-0.13,1.06,-10.25,0.26,0.08,2.32,slate);
   for (const i of [-1,0,1]) {
     const top = i===0 ? 8.25 : 8.9;
     const front = i===0 ? -8.84 : -9;
@@ -335,14 +384,8 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     for (let i=0;i<10;i++)
       createPalm(side*(21+i*6),-13-(i%3),7+i%5);
   }
-  // Partly retracted grille leaves leave both routes through the arch open.
+  const updateGates=entranceGates(scene,world);
   for (const side of [-1,1]) {
-    const gx=side*6;
-    const span=4;
-    world.createCollider(RAPIER.ColliderDesc.cuboid(span/2,1.55,0.06).setTranslation(gx,1.55,-9));
-    for(let i=0;i<=5;i++) block(side*(4+i*span/5),1.57,-9,0.046,2.94,0.08,steelGate);
-    for(let i=0;i<=15;i++) block(gx,0.12+i*0.193,-9,span,0.037,0.07,steelGate);
-    for(const y of [0.14,2.22,3.03]) block(gx,y,-9,span,0.074,0.1,steelGate);
     for(const y of [1.05,2.15,3.25,4.35])
       block(side*1.9,y,-8.82,3.72,0.17,0.08,inset);
   }
@@ -938,5 +981,6 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World): void 
     block(63,2.42,-d,7.12,0.12,0.12,trim);
   }
   instances.flush(scene);
+  return updateGates;
 }
 

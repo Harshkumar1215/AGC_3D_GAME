@@ -27,6 +27,7 @@ export class Game {
   private world!: RAPIER.World;
   private readonly sound = new RoadAudio();
   private traffic!: Traffic;
+  private updateGates!: ReturnType<typeof buildEnvironment>;
   private player!: PlayerController;
   private input!: InputManager;
   private ui!: GameUI;
@@ -83,7 +84,7 @@ export class Game {
     }).catch(error => console.warn('Using fallback daylight', error));
     await Promise.all([RAPIER.init(), sky]);
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    buildEnvironment(this.scene, this.world);
+    this.updateGates = buildEnvironment(this.scene, this.world);
     this.traffic = new Traffic(this.scene, this.world);
     this.player = new PlayerController(this.world, this.scene);
     // Populate the physics query structures before the first ground check.
@@ -130,7 +131,9 @@ export class Game {
       const movement = this.input.movement();
       this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
       this.player.update(dt, movement, this.cameraYaw);
-      this.traffic.update(dt, this.player.position(), this.sound, this.cameraYaw);
+      const position = this.player.position();
+      this.updateGates(dt, position);
+      this.traffic.update(dt, position, this.sound, this.cameraYaw);
       this.world.timestep = dt;
       this.world.step();
     }
