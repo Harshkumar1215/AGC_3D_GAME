@@ -1,4 +1,5 @@
-﻿import * as THREE from 'three';
+import { finish } from './CharacterMaterials';
+import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -29,13 +30,14 @@ function cloth(rows:Ring[], tint:string) {
 }
 
 // Bake the trim, panels and stitches into one draw call per articulated part.
-function assemble(parts:THREE.BufferGeometry[]) {
+function assemble(parts:THREE.BufferGeometry[],kind: "knit" | "denim" | "leather" = "denim") {
   const surfaces=parts.map(part=>{
     const g=part.index?part.toNonIndexed():part;
     g.deleteAttribute('uv');
     return g;
   });
-  const mesh=new THREE.Mesh(mergeGeometries(surfaces),new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85}));
+  const geometry=mergeGeometries(surfaces);
+  const mesh=new THREE.Mesh(geometry,finish(geometry,kind));
   mesh.castShadow=mesh.receiveShadow=true;
   return mesh;
 }
@@ -58,7 +60,7 @@ function jacket(){
     [0.06,0.18,0.126,0.069,0.055],[0.025,0.192,0.142,0.06,0.04],
     [0,0.184,0.131,0.06],[-0.045,0.182,0.132,0.06],[-0.05,0.15,0.11,0.06]
   ];
-  const parts=[cloth(rows,'#353d47')];
+  const parts=[cloth(rows,'#444d58')];
   for(let i=1;i<rows.length;i++){
     const [y,,d,z]=rows[i], [py,,pd,pz]=rows[i-1];
     const dz=pz-pd-z+d;
@@ -67,6 +69,14 @@ function jacket(){
       g.rotateX(Math.atan2(dz,py-y)).translate(0,(y+py)/2,(z-d+pz-pd)/2-offset);
       parts.push(g);
     }
+  }
+  // Offset alternating teeth along the two zipper tapes.
+  for(let i=0;i<50;i++){
+    const y=0.035+i*0.007;
+    const k=rows.findIndex(row=>row[0]<y);
+    const [ay,,ad,az]=rows[k-1], [by,,bd,bz]=rows[k];
+    const z=THREE.MathUtils.lerp(az-ad,bz-bd,(ay-y)/(ay-by));
+    parts.push(panel('#8e9396',0.006,0.003,0.003,i%2?0.003:-0.003,y,z-0.014,0.0008));
   }
   parts.push(panel('#bcb7a9',0.014,0.041,0.007,0,0.304,-0.068));
   for(const side of [-1,1]){
@@ -78,7 +88,7 @@ function jacket(){
     tube.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(tube.attributes.position.count*3).fill(0.25),3));
     parts.push(tube,panel('#b7ac93',0.01,0.023,0.01,side*0.077,0.18+side*0.017,-0.071));
   }
-  return assemble(parts);
+  return assemble(parts,'knit');
 }
 
 function sneaker(){
@@ -94,7 +104,7 @@ function sneaker(){
     for(let j=0;j<4;j++)
       parts.push(panel('#faf6eb',0.093,0.006,0.007,0,0.041+side*0.002,-0.084-j*0.021,0.003,side*0.23));
   }
-  return assemble(parts);
+  return assemble(parts,'leather');
 }
 
 function makeLeg(side:number){
@@ -104,14 +114,14 @@ function makeLeg(side:number){
     [-0.273,0.082,0.088,-0.005,0.045],[-0.31,0.086,0.09,-0.008,0.05],
     [-0.34,0.079,0.083,-0.007,0.07],[-0.373,0.077,0.084,-0.008],
     [-0.415,0.064,0.064,0],[-0.43,0.01,0.01,0]
-  ],'#39516b')]);
+  ],'#506786')]);
   const shin=assemble([cloth([
     [0.045,0.06,0.06,0],[0,0.074,0.079,0],[-0.045,0.078,0.081,0.005,0.08],
     [-0.067,0.07,0.076,0.01,0.07],[-0.13,0.075,0.082,0.016],
     [-0.25,0.062,0.069,0.009],[-0.291,0.066,0.07,0,0.06],
     [-0.316,0.056,0.062,0,0.07],[-0.34,0.065,0.066,0,0.08],
     [-0.365,0.059,0.063,0],[-0.39,0.058,0.062,0]
-  ],'#304760')]);
+  ],'#445e7c')]);
   const foot=sneaker();
   thigh.position.set(side*0.105,-0.05,0.01);
   shin.position.y=-0.375;

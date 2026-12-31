@@ -1,4 +1,5 @@
-﻿import * as THREE from 'three';
+import { finish } from './CharacterMaterials';
+import * as THREE from 'three';
 
 // Local dimensions in millimetres. The back of the hand faces +Y.
 export function makeHand() {
@@ -7,13 +8,14 @@ export function makeHand() {
   forearm.add(wrist);
   const bones = [forearm,wrist];
   const positions:number[]=[], colors:number[]=[], joints:number[]=[], weights:number[]=[], faces:number[]=[];
-  const skin=new THREE.Color('#b47857');
+  const skin=new THREE.Color('#c18768');
   const nail=new THREE.Color('#dc9e87');
-  const sides=24;
+  const sides=32;
   function vertex(x:number,y:number,z:number,base:number,mix:number,tone:number,isNail=false){
     positions.push(x,y,z);
     const c=isNail?nail:skin;
-    colors.push(c.r*tone,c.g*tone,c.b*tone);
+    const warmth=isNail?0:Math.max(0,Math.min(1,(-z-82)/55));
+    colors.push(c.r*tone,c.g*tone*(1-0.12*warmth),c.b*tone*(1-0.08*warmth));
     joints.push(base,base+1,0,0);
     weights.push(1-mix,mix,0,0);
   }
@@ -100,7 +102,7 @@ export function makeHand() {
   geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
   geo.setIndex(faces);
   geo.computeVertexNormals();
-  const hand=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.64}));
+  const hand=new THREE.SkinnedMesh(geo,finish(geo,'skin'));
   hand.add(forearm);
   hand.bind(new THREE.Skeleton(bones));
   hand.scale.setScalar(0.001);

@@ -1,5 +1,6 @@
+import { finish } from './CharacterMaterials';
 import { makeHand } from './Hand';
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PlayerController } from './PlayerController';
 
@@ -16,7 +17,8 @@ function section(draw: (part: (color:string, x:number,y:number,z:number,
     geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
     parts.push(geo);
   });
-  return new THREE.Mesh(mergeGeometries(parts),new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.75}));
+  const geometry=mergeGeometries(parts);
+  return new THREE.Mesh(geometry,finish(geometry,'knit'));
 }
 
 function makeArm(left:boolean) {
@@ -27,6 +29,11 @@ function makeArm(left:boolean) {
       part('#1b2025',0,0,0.061,0.05,0.046,0.027);
       part('#66727b',0,0.044,0.061,0.029,0.009,0.029);
       part('#101a21',0,0.05,0.061,0.025,0.005,0.025);
+      for(let tick=0;tick<12;tick++){
+        const phi=tick*Math.PI/6;
+        part(tick%3?'#d5d9ce':'#ffe6ba',Math.sin(phi)*0.021,0.0535,0.061+Math.cos(phi)*0.021,0.0011,0.0007,0.0011);
+      }
+      part('#ee894e',0,0.056,0.061,0.0023,0.001,0.0023);
       part('#8fdfcc',0,0.055,0.055,0.0014,0.001,0.009);
       part('#fff1ce',0.006,0.055,0.061,0.007,0.001,0.0015);
     }
@@ -51,7 +58,9 @@ export class FirstPerson {
   constructor(){
     const key=new THREE.DirectionalLight('#fff1db',2.25);
     key.position.set(-3,5,2);
-    this.scene.add(key,new THREE.HemisphereLight('#f1f6ff','#b59884',1.55),...this.arms.map(a=>a.arm));
+    const rim=new THREE.DirectionalLight('#daeaff',1.25);
+    rim.position.set(2,2,-4);
+    this.scene.add(key,rim,new THREE.HemisphereLight('#f1f6ff','#b59884',1.25),...this.arms.map(a=>a.arm));
   }
 
   render(renderer:THREE.WebGLRenderer, view:THREE.PerspectiveCamera, player:PlayerController, dt:number){
