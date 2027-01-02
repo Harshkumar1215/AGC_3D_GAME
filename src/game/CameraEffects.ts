@@ -126,7 +126,7 @@ export class CameraEffects {
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     this.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);
-    this.uniforms.sunDirection.value.set(-38,48,12).transformDirection(camera.matrixWorldInverse);
+    this.uniforms.sunDirection.value.set(-47,24,12).transformDirection(camera.matrixWorldInverse);
     this.current.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.uniforms.reprojection.value.copy(this.current).invert().premultiply(this.previous);
     this.uniforms.shutter.value = this.ready && dt > 0 ? Math.min(1, 1 / (100 * dt)) : 0;

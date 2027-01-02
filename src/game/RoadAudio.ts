@@ -55,7 +55,7 @@ export class RoadAudio {
     this.bed.gain.setTargetAtTime(level,this.context.currentTime,0.35);
   }
 
-  honk(dx:number,dz:number,yaw:number) {
+  honk(dx:number,dz:number,yaw:number,bus=false) {
     const ctx=this.context;
     if (!this.horn || ctx.state!=='running' || !this.unlocked || this.paused) return;
     const distance=Math.max(1,Math.hypot(dx,dz));
@@ -65,7 +65,7 @@ export class RoadAudio {
     gain.gain.value=0.68/(1+distance/13);
     const src=ctx.createBufferSource();
     src.buffer=this.horn;
-    src.playbackRate.value=0.94+Math.random()*0.12;
+    src.playbackRate.value=bus?0.67:0.94+Math.random()*0.12;
     src.connect(gain).connect(pan).connect(this.master);
     src.start();
   }

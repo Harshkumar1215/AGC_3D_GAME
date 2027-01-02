@@ -19,13 +19,15 @@ export const gatePiers = [
 export const pierRear = 8.38+pierDepth;
 const lawLength = 45;
 export const junction = start + 175;
-const lawEnd = start + 6 + lawLength;
+export const lawEnd = start + 6 + lawLength;
 const thirdDepth = 117;
 const thirdLength = 12;
 const powerWidth = 7;
 const powerLength = 8;
 const powerStart = thirdDepth - thirdLength/2 - powerLength;
 const frontage = 0.5;
+const galleryDepth = 3.65;
+export const thirdGallery: Rect = [frontage-galleryDepth/2,thirdDepth,galleryDepth,thirdLength];
 export const lawWall: Rect = [frontage,(lawEnd+powerStart)/2,0.36,powerStart-lawEnd];
 export const outline = [
   [-17,start],[15,start],[15,110],[23,110],
@@ -35,15 +37,20 @@ export const outline = [
   [-34,198],[-34,110],[-17,110]
 ];
 export type Rect = [number,number,number,number];
-export const roads: Rect[] = [
-  [-12,start+87.5,5.87,175],[68,junction,160,7],
-  [148,junction-25,6,50],[99,junction+56,6,112],[18,junction+30,6,60]
-];
 // Three half-metre tiles between the lowest Law College tread and the kerb.
 export const tileSize = 0.5;
 export const stairEdge = -1.95 - 0.24 - 9*0.36 - 0.37/2;
 export const tileEdge = stairEdge - 3*tileSize;
 export const kerbEdge = tileEdge - 0.18;
+export const avenue: Rect = [(kerbEdge+lawFenceX)/2, start+87.5, kerbEdge-lawFenceX, 175];
+// The return lane fits between the south goal and the academic wing.
+export const fieldReturn = 260.5;
+export const roads: Rect[] = [
+  avenue,[68,junction,160,7],
+  [148,junction-25,6,50],[99,junction+56,6,112],[18,(junction+254)/2,6,254-junction],
+  [76.5,fieldReturn,51,5.6],[51,259.5,6,7],[48,258,6,7],[45,256.5,6,7],
+  [42,255,6,7],[29,254,26,6]
+];
 // The office projects half a metre past the straight Law kerb.
 export const cabinLeft = kerbEdge-0.5;
 export const cabinWidth = 2*(gateX-cabinLeft);
@@ -57,12 +64,18 @@ export const lawGateX = gateLanes[0].center;
 export const lawPath: Rect = [(kerbEdge-5)/2,(cabinRear+lawEnd)/2,-5-kerbEdge,lawEnd-cabinRear];
 const officePath: Rect = [0,(cabinRear+start+6)/2,10,start+6-cabinRear];
 const thirdEnd = thirdDepth + thirdLength/2;
+export const wallPath: Rect = [(kerbEdge-4)/2,lawWall[1],-4-kerbEdge,lawWall[3]];
 export const servicePath: Rect = [(kerbEdge+frontage)/2,(powerStart+thirdEnd)/2,frontage-kerbEdge,thirdEnd-powerStart];
+// Two openings into ACET Park on the opposite side of the avenue.
+export const fenceRuns = [[pierRear,115.3],[118.5,143.7],[146.7,150.5]] as const;
+export const parkPaths: Rect[] = [
+  [-20.65,116.9,10.7,3.2],[-20.65,145.2,10.7,3],[-25,131.05,2,25.1]
+];
 export const paths: Rect[] = [
-  [8,16.35,4,4.6],officePath,lawPath,servicePath,[20,147,3,70],
+  [8,16.35,4,4.6],officePath,lawPath,wallPath,servicePath,...parkPaths,[20,147,3,70],
   [8,147,20,3],[126,261,54,4],[145,285,4,49],[126,310,54,4],
   [65,266,68,4],[65,303,68,4],[33,285,4,38],[117,181,4,12],
-  [18,252,22,4],[-18,182,10,3]
+  [11,252,8,4],[-18,182,10,3]
 ];
 export const parking: Rect = [-25,181,13,18];
 export const pentagons = [[8,132],[8,164]];
@@ -87,10 +100,10 @@ export const buildings: [string,...Rect,number][] = [
   ['',41,329,10,15,3],['',81,329,10,15,3],['',65,276,42,10,2]
 ];
 export const trees: [number,number][] = [];
-for(let d=48;d<180;d+=8) trees.push([-16,d]);
+for(let d=155;d<180;d+=8) trees.push([-16,d]);
 for(let d=119;d<170;d+=8) trees.push([22,d]);
 for(let x=26;x<94;x+=9) trees.push([x,181],[x,194]);
-for(let d=204;d<261;d+=8) trees.push([94,d],[34,d]);
+for(let d=204;d<261;d+=8) if(Math.abs(d-fieldReturn)>4) trees.push([94,d],[34,d]);
 for(let d=201;d<310;d+=10) trees.push([184.9,d]);
 for(let d=140;d<180;d+=8) trees.push([153,d]);
 
@@ -109,13 +122,14 @@ export function mapSvg() {
   ${rect([gateX,cabinCenter,cabinWidth,cabinDepth],'#bb9c78')}
   ${rect(lawWall,'#f4be78')}
   ${rect(parking,'#777777')}
-  ${paths.map(r=>rect(r,r===lawPath || r===servicePath ? '#96a5ae' : '#ebcf99')).join('')}
+  ${paths.map(r=>rect(r,r===lawPath || r===wallPath || r===servicePath ? '#96a5ae' : '#ebcf99')).join('')}
   ${pentagons.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="9" fill="#987450"/>').join('')}
   ${roads.map(r=>rect(r,'#a69f89')).join('')}
   ${gatePiers.map(({x,width})=>rect([x,pierRear-pierDepth/2,width,pierDepth],'#bb9c78')).join('')}
-  ${rect([lawFenceX,(pierRear+lawEnd)/2,0.6,lawEnd-pierRear],'#88ac79')}
+  ${fenceRuns.map(([a,b])=>rect([lawFenceX,(a+b)/2,0.6,b-a],'#88ac79')).join('')}
   ${trees.map(([x,d])=>'<circle cx="'+-x+'" cy="'+d+'" r="2" fill="#254b39"/>').join('')}
   ${buildings.map(([,x,d,w,h],i)=>rect([x,d,w,h],i>=6&&i<=10||i>=20?'#b4a28b':'#497fb2')).join('')}
+  ${rect(thirdGallery,'#497fb2')}
   <circle cx="${-fx}" cy="${fd}" r="13" stroke="#c3b9a6" stroke-width="5" fill="#518552"/>
   <circle cx="${-fx}" cy="${fd}" r="2.65" fill="#8ccdd7"/>
   ${rect([0,-29,180,39],'#526161')}

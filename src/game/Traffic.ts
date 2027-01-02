@@ -91,9 +91,9 @@ export class Traffic {
       return mesh;
     }
     for (const dir of [1,-1]) {
-      const x = stopLine*dir;
-      const z = 29-dir*19.8;
-      fixture(new THREE.BoxGeometry(0.36,0.018,17.5),white,x,0.036,29-dir*10);
+      const x = dir===1 ? -3 : -stopLine;
+      const z = 29-dir*22;
+      fixture(new THREE.BoxGeometry(0.36,0.018,17.5),white,stopLine*dir,0.036,29-dir*10);
       fixture(new THREE.CylinderGeometry(0.11,0.16,6.5,12),steel,x,3.25,z);
       world.createCollider(RAPIER.ColliderDesc.cylinder(3.25,0.16).setTranslation(x,3.25,z));
       fixture(new THREE.BoxGeometry(0.16,0.16,10),steel,x,6.36,z+dir*5);
@@ -152,18 +152,22 @@ export class Traffic {
     this.update(0,new THREE.Vector3());
   }
 
-  update(dt:number,player:THREE.Vector3,sound?:RoadAudio,yaw=0) {
+  get crossingClear(){
+    return this.lanes.every(({cars})=>cars.every(c=>Math.abs(c.s)>19+c.half));
+  }
+
+  update(dt:number,player:THREE.Vector3,sound?:RoadAudio,yaw=0,reserve=false) {
     this.cooldown=Math.max(0,this.cooldown-dt);
     let activity=0;
     this.time = (this.time+dt)%21;
-    const phase = this.time<7 ? 0 : this.time<18 ? 2 : 1;
+    const phase = reserve || this.time<7 ? 0 : this.time<18 ? 2 : 1;
     this.lamps.forEach((m,i)=>m.color.set(['#ff2715','#ffb000','#00fa70'][i]).multiplyScalar(i===phase?3:0.035));
     for (const {cars,direction,z,limit} of this.lanes) {
       cars.forEach((car,i)=>{
         const next = cars[(i+1)%cars.length];
         let gap = (next.s-car.s+loop)%loop-car.half-next.half-1.8;
         const front = car.s+car.half;
-        const line = stopLine-front;
+        const line = (reserve?-21:stopLine)-front;
         if (line>=-0.001 && (phase===0 || (phase===1 && line+0.001>=car.speed**2/10)))
           gap = Math.min(gap,line);
         const pedestrian = direction*player.x-front;

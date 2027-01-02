@@ -1,7 +1,10 @@
+import { buildServiceFrontage } from './ServiceFrontage';
+import { buildAvenueGardens, lawPosters } from './LawAvenue';
+import { guard } from './Guard.ts';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { treeFactory, noiseField } from './Nature.ts';
-import { start, gatePiers, gateLanes, pierDepth, pierRear, cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, lawWall, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, gateX, lawFenceX, cabinLeft, cabinRear, junction } from './campus.ts';
+import { gatePiers, gateLanes, pierDepth, pierRear, cabinCenter, cabinDepth, cabinFront, cabinWidth, tileSize, tileEdge, kerbEdge, lawPath, servicePath, wallPath, lawEnd, fenceRuns, avenue, parkPaths, buildings, roads, paths, parking, pentagons, lawns, outline, trees, fountain, gateX, lawFenceX, cabinLeft, cabinRear } from './campus.ts';
 import { StaticInstances } from './StaticInstances.ts';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -221,23 +224,34 @@ function entranceGates(scene: THREE.Scene, world: RAPIER.World) {
         .setTranslation(direction*length/2,mid,0),body);
       return {mesh,body,direction};
     });
-    return {center,leaves,progress:0,open:false};
+    const operate=guard(scene,officeEdge,hingeZ,side);
+    return {side,center,leaves,operate,progress:[0,0],open:false,selected:0};
   });
-  return (dt:number, player:THREE.Vector3)=>{
+  return (dt:number, player:THREE.Vector3, busCalled=false)=>{
+    let busReady=false;
     for(const lane of lanes){
       const lateral=Math.abs(player.x-lane.center);
       const distance=Math.abs(player.z-hingeZ);
-      // Allow a sprinting player to clear the full swing before closing.
-      lane.open=lane.open ? lateral<9 && distance<16 : lateral<7 && distance<12 && player.y<6;
-      const next=THREE.MathUtils.clamp(lane.progress+(lane.open?dt:-dt)/1.15,0,1);
-      if(next===lane.progress) continue;
-      lane.progress=next;
-      const angle=THREE.MathUtils.smoothstep(next,0,1)*Math.PI/2;
-      for(const {mesh,body,direction} of lane.leaves){
-        mesh.rotation.y=direction*angle;
+      const bus=busCalled && lane.side===-1;
+      const pedestrian=player.y<5 && lateral<(lane.open?5:4) && distance<(lane.open?15:10);
+      if(!lane.open && pedestrian) lane.selected=(player.x-lane.center)*lane.side>0?1:0;
+      lane.open=bus||pedestrian;
+      // Both guards acknowledge a bus. Only the Law passage admits vehicles.
+      const ready=lane.operate(dt,lane.open||busCalled,player.z<hingeZ);
+      lane.leaves.forEach(({mesh,body,direction},i)=>{
+        const open=bus || (pedestrian && lane.selected===i);
+        // Never close through a pedestrian standing within the swing arc.
+        const inSwing=player.y<4 && distance<4.5 && Math.abs(player.x-mesh.position.x)<4.3;
+        if((open&&!ready)||(!open&&inSwing))return;
+        const next=THREE.MathUtils.clamp(lane.progress[i]+(open?dt:-dt)/1.15,0,1);
+        if(next===lane.progress[i])return;
+        lane.progress[i]=next;
+        mesh.rotation.y=direction*THREE.MathUtils.smoothstep(next,0,1)*Math.PI/2;
         body.setNextKinematicRotation(mesh.quaternion);
-      }
+      });
+      if(bus)busReady=lane.progress.every(v=>v===1);
     }
+    return busReady;
   };
 }
 
@@ -457,7 +471,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   }
   block(gateX,0.17,-5,cabinWidth,0.34,4.1,'#435431',true);
   // Match the Law College fence. Keep the corner posts inside the cabin width.
-  const fenceGreen = '#355340';
+  const fenceGreen = '#215039';
   const postWidth = 0.055, railWidth = 0.07;
   const fenceHeight = 0.89 + 0.43; // Standing capsule centre plus jacket shoulder offset.
   const topRail = fenceHeight - railWidth/2;
@@ -632,15 +646,51 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   campus.position.y=0.002;
   campus.receiveShadow=true;
   scene.add(campus);
-  for (const [,x,d,w,h] of lawns)
-    block(x,-0.03,-d,w,0.08,h,'#638647');
+  for (const [name,x,d,w,h] of lawns) {
+    if (name==='ACET Park') {
+      // Continue the grass to the perimeter and the opening beside the park sign.
+      const lawn=surface('concrete_wall_004',4,8,'#81954b');
+      lawn.normalScale.set(0.18,0.18);
+      block(x+0.35,-0.03,-d+1.9,w+2.1,0.08,h+9,lawn);
+    } else block(x,-0.03,-d,w,0.08,h,'#516034');
+  }
   for (const [i,[x,d,w,h]] of roads.entries())
-    block(x,0.006+i*0.0005,-d,w,0.022,h,i===0?'#b3a794':'#777675');
-  const roadEdge=roads[0][0]+roads[0][2]/2;
-  block((roadEdge+kerbEdge)/2,0.006,-99,kerbEdge-roadEdge,0.022,168,'#b3a794');
+    if (i>0) block(x,0.006+i*0.0005,-d,w,0.022,h,'#777675');
+
+  // The same three concrete panels run all the way from gate to junction.
+  const [driveCenter,driveDepth,driveWidth,driveLength] = avenue;
+  const driveway=surface('concrete_wall_004',2,41,'#bdb7b1');
+  // Multi-scale aggregate, weathering along the kerbs and recessed expansion joints.
+  driveway.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      vec2 metres=vMapUv*vec2(${driveWidth/2},${driveLength/41});
+      float side=min(metres.x,${driveWidth}-metres.x);
+      float fine=texture2D(map,vMapUv*4.71).r;
+      float dirt=texture2D(map,vMapUv*0.361).g;
+      vec2 pitch=vec2(${driveWidth/3},2.45);
+      vec2 grid=(metres-vec2(0.,${cabinRear-driveDepth+driveLength/2}))/pitch;
+      vec2 dist=abs(fract(grid+.5)-.5)*pitch;
+      vec2 aa=max(vec2(.003),fwidth(metres)*.55);
+      vec2 join=(1.-smoothstep(vec2(.002),vec2(.016)+aa,dist))*min(vec2(1.),.021/aa);
+      float edge=1.-smoothstep(0.,0.62,side);
+      float weather=1.-smoothstep(0.,0.08,min(dist.x,dist.y));
+      diffuseColor.rgb*=clamp(.66+fine*1.26+dirt*.54,.5,1.26)
+        * (1.-.34*edge-.23*weather-.48*max(join.x,join.y));
+    `);
+  };
+  const slabs=new THREE.Mesh(new THREE.PlaneGeometry(driveWidth,driveLength),driveway);
+  slabs.rotation.x=-Math.PI/2;
+  slabs.position.set(driveCenter,0.022,-driveDepth);
+  slabs.receiveShadow=true;
+  scene.add(slabs);
   for (const [i,path] of paths.entries()) {
     const [x,d,w,h]=path;
-    if (path!==lawPath && path!==servicePath) {
+    if (parkPaths.includes(path)) {
+      block(x,0.015,-d,w,0.038,h,concrete);
+      continue;
+    }
+    if (path!==lawPath && path!==servicePath && path!==wallPath) {
       if (i===1) {
         block(x,pavementTop/2,-d,w,pavementTop,h,concrete,true);
         for(let k=1;k<6;k++) block(x,pavementTop+0.002,-d+h/2-k*h/6,w,0.003,0.015,slate);
@@ -651,7 +701,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     block(x,pavementTop/2,-d,w,pavementTop,h,'#999384');
     const edges=[];
     for (const end of [-h/2,h/2]) for (const side of [-1,1])
-      edges.push(side*w/2,0,end,side*(w/2-0.34),pavementTop,end-Math.sign(end)*0.34);
+      edges.push(side*w/2,0,end,side*(w/2-0.34),pavementTop,end);
     world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(edges))!.setTranslation(x,0,-d));
   }
   // One straight kerb, from the steps at the guard office to the tiled walk.
@@ -661,19 +711,6 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   block((kerbEdge+tileEdge)/2,pavementTop/2,entryZ,tileEdge-kerbEdge,pavementTop+0.014,entryLength,'#8a8179');
   for(let i=1;i<9;i++)
     block((tileEdge-5)/2,pavementTop+0.002,-cabinRear-i*entryLength/9,-5-tileEdge,0.003,0.015,slate);
-  const driveway=surface('concrete_wall_004',3,6,'#eee5d6');
-  const seam='#887e70';
-  const driveWidth=kerbEdge-lawFenceX;
-  const driveCenter=(lawFenceX+kerbEdge)/2;
-  const driveEnd=lawPath[1]+lawPath[3]/2;
-  block(driveCenter,0.008,-(driveEnd+start)/2,driveWidth,0.027,driveEnd-start,driveway);
-  for(let d=cabinRear;d<driveEnd;d+=2.2)
-    block(driveCenter,0.024,-d,driveWidth,0.004,0.028,seam);
-  for(let i=1;i<3;i++)
-    block(lawFenceX+driveWidth*i/3,0.024,-(driveEnd+start)/2,0.026,0.004,driveEnd-start,seam);
-  for(let d=64;d<junction-4;d+=4)
-    block(-12,0.018,-d,5.86,0.003,0.026,'#807665');
-  const lawEnd=driveEnd;
   const lawLength=buildings[0][4];
   block(-3.45,pavementTop/2,-lawEnd+lawLength/2,3.1,pavementTop,lawLength,'#999384',true);
   const paving=document.createElement('canvas');
@@ -681,10 +718,15 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
   const brush=paving.getContext('2d')!;
   brush.fillStyle='#716e69';
   brush.fillRect(0,0,256,256);
-  const palette=['#8a9aaa','#c5b28f','#adb1ae','#6e8090'];
+  const palette=['#757470','#b49a6b','#969087','#67696a'];
   for(let i=0;i<4;i++) for(let j=0;j<4;j++){
     brush.fillStyle=palette[(i+(j%2)*2+Math.floor(j/2))%4];
     brush.fillRect(i*64,j*64,63,63);
+  }
+  // Fine aggregate and a slightly worn edge on each 50 cm paver.
+  for(let n=0;n<7200;n++){
+    brush.fillStyle=n%2?'#3c312024':'#ffffff33';
+    brush.fillRect(random()*256,random()*256,1.2,1.2);
   }
   function tiledWalk(center:number,length:number,innerEdge:number) {
     const tileWidth=innerEdge-tileEdge;
@@ -692,41 +734,44 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     tileMap.colorSpace=THREE.SRGBColorSpace;
     tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;
     tileMap.repeat.set(tileWidth/(4*tileSize),length/(4*tileSize));
+    tileMap.offset.y=-(center+length/2)/(4*tileSize);
     tileMap.anisotropy=8;
-    const tiles=new THREE.Mesh(new THREE.PlaneGeometry(tileWidth,length),new THREE.MeshStandardMaterial({map:tileMap}));
+    const tiles=new THREE.Mesh(new THREE.PlaneGeometry(tileWidth,length),new THREE.MeshStandardMaterial({map:tileMap,roughness:0.79}));
     tiles.rotation.x=-Math.PI/2;
     tiles.position.set(tileEdge+tileWidth/2,pavementTop+0.003,-center);
     tiles.receiveShadow=true;
     scene.add(tiles);
-    block((kerbEdge+tileEdge)/2,pavementTop/2,-center,0.18,pavementTop+0.014,length,'#8a8179');
+    const count=Math.round(length/0.86);
+    for(let i=0;i<count;i++){
+      const z=-center+length/2-(i+0.5)*length/count;
+      block((kerbEdge+tileEdge)/2,pavementTop/2,z,0.18,pavementTop+0.014,length/count-0.008,
+        ['#817d74','#88857d','#89847d','#807e79'][i%4]);
+    }
   }
   tiledWalk((tileStart+lawEnd)/2,lawEnd-tileStart,-3);
+  tiledWalk(wallPath[1],wallPath[3],-4);
   tiledWalk(servicePath[1],servicePath[3],servicePath[0]+servicePath[2]/2);
-  for(let d=24;d<63;d+=12) createPalm(-15.9,-d,7.8+Math.sin(d));
-  // Preserve the Law fence line and its original posts. No transverse return.
-  const fenceLength=lawEnd-pierRear;
-  const fenceZ=-(lawEnd+pierRear)/2;
-  const planterEdge=-16.75;
-  block(lawFenceX,0.085,fenceZ,0.18,0.17,fenceLength,slate);
-  fenceCollider(lawFenceX,fenceZ,railWidth,fenceLength);
-  for(let d=22;d<lawEnd;d+=3) fencePost(lawFenceX,-d);
-  for(let i=0;i<3;i++) fencePost(lawFenceX,-pierRear-i*(22-pierRear)/3);
-  for(const y of railLevels)
-    block(lawFenceX,y,fenceZ,railWidth,railWidth,fenceLength,fenceGreen);
-  block((lawFenceX+planterEdge)/2,0.045,fenceZ,lawFenceX-planterEdge,0.09,fenceLength,'#53652f');
-  createPalm(lawFenceX-0.74,-15.6,7.8);
-  createPalm(lawFenceX-0.8,-20.2,6.2);
-  for(let i=0;i<15;i++){
-    borderPart.position.set(lawFenceX-0.65,0.46,-13.63-i*0.55);
-    borderPart.scale.set(7,5+Math.sin(i),6);
-    instances.add(bloom,petals,borderPart,new THREE.Color(i%2?'#46602c':'#637a32'));
+  // The same green rail starts at the pier and breaks at the two park entrances.
+  for(const [a,b] of fenceRuns){
+    const length=b-a, z=-(a+b)/2;
+    block(lawFenceX,0.085,z,0.18,0.17,length,slate);
+    fenceCollider(lawFenceX,z,railWidth,length);
+    const posts=Math.ceil(length/2.95);
+    for(let i=0;i<=posts;i++)fencePost(lawFenceX,-a-i*length/posts);
+    for(const y of railLevels)block(lawFenceX,y,z,railWidth,railWidth,length,fenceGreen);
   }
+  buildAvenueGardens(scene,instances,world,block);
   const board=new THREE.Mesh(new THREE.PlaneGeometry(1.34,1.34),
     new THREE.MeshStandardMaterial({map:signTexture()}));
   board.rotation.y=Math.PI;
   board.position.set(gatePiers[0].x,2.97,-pierRear-0.09);
   scene.add(board);
   block(gatePiers[0].x,2.97,-pierRear-0.04,1.48,1.68,0.08,ivoryTrim);
+  // Foliage on the far side of the park wall breaks the skyline.
+  for(const [px,d,h] of [[-36,115,7.6],[-37.5,123,8],[-36.2,129,7.4],[-36,141,9.3],[-35.4,148,7.3]]){
+    block(px,h/2,-d,0.37,h,0.37,'#524537');
+    growTree(px,-d,h);
+  }
   const [parkX,parkD,parkW,parkH] = parking;
   block(parkX,0.008,-parkD,parkW,0.025,parkH,'#777975');
   for (let d=parkD-8;d<=parkD+8;d+=3)
@@ -738,14 +783,12 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     for (const offset of [-5,5]) block(x,0.32,-d+offset,4,0.6,0.8,'#805a41',true);
   }
   const trim = material('#edece4');
-  const [wx,wd,ww,wl] = lawWall;
-  block(wx,1.1,-wd,ww,2.2,wl,stone,true);
-  block(wx,2.26,-wd,ww+0.14,0.12,wl,slate);
+  buildServiceFrontage(scene,block);
   const blueRoof = material('#3c7ec2',0.48,0.16);
   for (const [name,x,d,w,h,floors] of buildings) {
     const height = floors*3.8;
-    const serviceBlock = name==='2 Powerhouse' || name==='3 Building';
-    const flat = serviceBlock || x<35 && d>110 || d>=340 || d===294;
+    if(name==='2 Powerhouse' || name==='3 Building') continue;
+    const flat = x<35 && d>110 || d>=340 || d===294;
     const roof = flat ? concrete : blueRoof;
     block(x,height/2,-d,w,height,h,trim,true);
     if (name==='1 Law') {
@@ -754,7 +797,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
       const edge=wall-3.1;
       const bay=h/12;
       const pier=material('#b29573');
-      const chalk=material('#ede6d9');
+      const chalk=material('#e8dfce');
       const pane=material('#23354e',0.14,0.42);
       const aluminum=material('#c4ccd0',0.4,0.22);
       const sill=material('#bbb1a2');
@@ -768,7 +811,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
       const roofY=height+2.34;
       const iron=material('#252728',0.52,0.45);
       for(const side of [-1,1]){
-        block(x+side*(w/2-0.11),roofY+0.28,-d,0.22,0.56,h,chalk);
+        block(x+side*(w/2-0.11),roofY+0.28,-d,0.22,0.56,h-0.44,chalk);
         block(x,roofY+0.28,-d+side*(h/2-0.11),w,0.56,0.22,chalk);
       }
       block(x+2,roofY+1.35,-d-4,5,2.7,6,chalk);
@@ -778,6 +821,14 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
       tank.position.set(x+3,roofY+0.83,-d-9);
       tank.castShadow=true;
       scene.add(tank);
+      // The end stair tower turns the cream gallery facade around onto the service wall.
+      block((edge+wall)/2,11.7,-lawEnd+bay/2+0.025,wall-edge,12.6,bay+0.12,chalk,true);
+      block((edge+wall)/2,18.15,-lawEnd+bay/2,wall-edge+0.72,0.3,bay+0.6,sill);
+      block(x-2.8,18.5,-lawEnd+2.6,4.4,1.9,5.2,chalk);
+      block(x-2.8,19.53,-lawEnd+2.6,5,0.21,5.8,sill);
+      block(edge-0.12,12.1,-lawEnd+0.18,0.25,11.9,0.48,chalk);
+      for(let y=5.85;y<17.7;y+=0.48)
+        block(edge-0.018,y,-lawEnd+bay/2,0.04,0.014,bay-0.28,'#b4aa98');
       // Wall-mounted sign at the far stair, facing the road.
       const signZ=front-11.5*bay;
       block(edge+0.46,2.7,signZ,1,5.4,bay-0.2,chalk,true);
@@ -797,6 +848,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
       plaque.rotation.y=-Math.PI/2;
       plaque.position.set(edge-0.08,3.18,signZ);
       scene.add(plaque);
+      lawPosters(scene,edge,signZ,front);
       for(const offset of [-0.63,0.63]){
         const z=front-8.5*bay+offset;
         block(groundFace-0.34,2.25,z,0.64,0.95,1.18,sill);
@@ -850,6 +902,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
           if(i===10) {
             for(const side of [-1,1]){
               const railZ=z+side*1.39;
+              block(groundFace-1.86,pavementTop+0.88,railZ,3.98,0.24,0.17,chalk,false,Math.atan2(0.17,0.36));
               for(const step of [0,3,6,9])
                 block(groundFace-0.24-step*0.36,pavementTop+(10-step)*0.17+0.48,railZ,0.065,0.96,0.065,iron);
               for(const rise of [0.46,0.96])
@@ -898,15 +951,13 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     for (let j=-h/2+1.2;j<h/2-0.6;j+=3.6)
       block(x,height/2,-d+j,w+0.45,height,1.25,trim);
     if (!name) continue;
-    if (serviceBlock || x===8 || x===7 || name==='6 Canteen') {
+    if (x===8 || x===7 || name==='6 Canteen') {
       block(x-w/2-0.3,1.5,-d,0.55,3,3,glass);
       block(x-w/2-1,3.2,-d,2.5,0.22,5,blueRoof);
     }
     const front = -d+h/2;
-    if (!serviceBlock) {
-      block(x,1.55,front+0.18,4,3.1,0.46,glass);
-      block(x,3.3,front+1,8,0.3,2.5,blueRoof);
-    }
+    block(x,1.55,front+0.18,4,3.1,0.46,glass);
+    block(x,3.3,front+1,8,0.3,2.5,blueRoof);
     const canvas = document.createElement('canvas');
     canvas.width=768; canvas.height=96;
     const c = canvas.getContext('2d')!;
@@ -916,13 +967,7 @@ export function buildEnvironment(scene: THREE.Scene, world: RAPIER.World) {
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace=THREE.SRGBColorSpace;
     const plaque=new THREE.Mesh(new THREE.PlaneGeometry(8,1),new THREE.MeshBasicMaterial({map}));
-    if (serviceBlock) {
-      plaque.rotation.y = -Math.PI/2;
-      const signWidth = Math.min(8,h-1);
-      plaque.scale.x = signWidth/8;
-      block(x-w/2-2.18,3.4,-d,0.16,1.04,signWidth+0.04,slate);
-      plaque.position.set(x-w/2-2.27,3.4,-d);
-    } else plaque.position.set(x,3.95,front+1);
+    plaque.position.set(x,3.95,front+1);
     scene.add(plaque);
   }
   const crown = new THREE.IcosahedronGeometry(1,1);

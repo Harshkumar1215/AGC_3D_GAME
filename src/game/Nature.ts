@@ -46,7 +46,7 @@ export function treeFactory(instances:StaticInstances) {
   // Thin-leaf transmission approximation, weighted toward the sun-facing edges.
   leaf.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      vec3 sunlight=normalize(mat3(viewMatrix)*vec3(-38.,48.,12.));
+      vec3 sunlight=normalize(mat3(viewMatrix)*vec3(-47.,24.,12.));
       float through=pow(max(dot(-normalize(vViewPosition),sunlight),0.),3.);
       outgoingLight+=diffuseColor.rgb*vec3(1.4,1.15,0.48)*through*(1.-abs(dot(normal,sunlight)));
       #include <opaque_fragment>`);

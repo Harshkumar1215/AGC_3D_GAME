@@ -1,4 +1,4 @@
-import { gatePiers, pierDepth, pierRear, cabinFront, cabinDepth, cabinWidth, mapSvg, gateX, cabinLeft, lawFenceX, lawPath, lawWall, buildings, lawns, roads, paths, parking, pentagons } from './campus.ts';
+import { gatePiers, pierDepth, pierRear, cabinFront, cabinDepth, cabinWidth, mapSvg, gateX, cabinLeft, lawFenceX, fenceRuns, thirdGallery, lawWall, buildings, lawns, roads, paths, parking, pentagons } from './campus.ts';
 import * as THREE from 'three';
 
 type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
@@ -178,6 +178,8 @@ export class GameUI {
     c.fillStyle = '#b48a68';
     for (const [,x,d,width,depth] of buildings)
       c.fillRect(px(x-width/2),py(-d-depth/2),width*1.28,depth*1.28);
+    const [gx,gd,gw,gl] = thirdGallery;
+    c.fillRect(px(gx-gw/2),py(-gd-gl/2),gw*1.28,gl*1.28);
     const [wx,wd,ww,wl] = lawWall;
     c.fillStyle = '#f4be78';
     c.fillRect(px(wx-ww/2),py(-wd-wl/2),2,wl*1.28);
@@ -198,8 +200,7 @@ export class GameUI {
     c.fillRect(px(cabinLeft),py(-cabinFront-cabinDepth),width,cabinDepth*1.28);
     for (const pier of gatePiers) c.fillRect(px(pier.x-pier.width/2), py(-pierRear), pier.width*1.28, pierDepth*1.28);
     c.fillStyle = '#88ac79';
-    const fenceEnd = lawPath[1]+lawPath[3]/2;
-    c.fillRect(px(lawFenceX)-0.5,py(-fenceEnd),1,(fenceEnd-pierRear)*1.28);
+    for(const [a,b] of fenceRuns) c.fillRect(px(lawFenceX)-0.5,py(-b),1,(b-a)*1.28);
     c.fillStyle = '#c9c4b5';
     c.fillRect(px(26), py(-8), px(44) - px(26), 8);
     c.fillStyle = '#e3d8b7';

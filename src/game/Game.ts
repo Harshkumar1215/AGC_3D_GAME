@@ -1,3 +1,5 @@
+import { CampusWalkers } from './CampusWalkers';
+import { CampusBuses } from './CampusBuses';
 import { lawGateX } from './campus';
 import { FirstPerson } from './FirstPerson';
 import { RoadAudio } from './RoadAudio';
@@ -28,6 +30,9 @@ export class Game {
   private world!: RAPIER.World;
   private readonly sound = new RoadAudio();
   private traffic!: Traffic;
+  private buses!: CampusBuses;
+  private walkers!: CampusWalkers;
+  private busGateReady=false;
   private updateGates!: ReturnType<typeof buildEnvironment>;
   private player!: PlayerController;
   private input!: InputManager;
@@ -61,17 +66,19 @@ export class Game {
     this.scene.fog = new THREE.FogExp2('#a9b5b7', 0.005);
     const ambient = new THREE.HemisphereLight('#e7efff', '#777568', 1.55);
     this.scene.add(ambient);
-    const sun = new THREE.DirectionalLight('#fff0d6', 3.1);
-    sun.position.set(-38, 48, 24);
+    const sun = new THREE.DirectionalLight('#ffe5bc', 3.15);
+    sun.position.set(-47, 24, 24);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -75;
-    sun.shadow.camera.right = 75;
-    sun.shadow.camera.top = 60;
-    sun.shadow.camera.bottom = -60;
-    sun.shadow.radius = 3;
+    sun.shadow.camera.left = -46;
+    sun.shadow.camera.right = 46;
+    sun.shadow.camera.top = 34;
+    sun.shadow.camera.bottom = -34;
+    sun.shadow.camera.far = 130;
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.radius = 1.15;
     sun.shadow.bias = -0.00015;
-    sun.shadow.normalBias = 0.025;
+    sun.shadow.normalBias = 0.018;
     this.scene.add(sun);
     sun.target.position.set(0, 0, 12);
     this.scene.add(sun.target);
@@ -79,14 +86,16 @@ export class Game {
     const sky = new HDRLoader().loadAsync('./public/surfaces/sky.hdr').then(texture => {
       texture.mapping = THREE.EquirectangularReflectionMapping;
       this.scene.background = this.scene.environment = texture;
-      this.scene.backgroundIntensity = 1.35;
-      this.scene.environmentIntensity = 0.85;
-      ambient.intensity = 0.36;
+      this.scene.backgroundIntensity = 0.84;
+      this.scene.environmentIntensity = 0.47;
+      ambient.intensity = 0.21;
     }).catch(error => console.warn('Using fallback daylight', error));
     await Promise.all([RAPIER.init(), sky]);
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.updateGates = buildEnvironment(this.scene, this.world);
+    this.buses = new CampusBuses(this.scene,this.world);
     this.traffic = new Traffic(this.scene, this.world);
+    this.walkers = new CampusWalkers(this.scene);
     this.player = new PlayerController(this.world, this.scene);
     // Populate the physics query structures before the first ground check.
     this.world.step();
@@ -133,8 +142,10 @@ export class Game {
       this.currentSprint = movement.sprint && (movement.x !== 0 || movement.y !== 0);
       this.player.update(dt, movement, this.cameraYaw);
       const position = this.player.position();
-      this.updateGates(dt, position);
-      this.traffic.update(dt, position, this.sound, this.cameraYaw);
+      this.walkers.update(dt,position);
+      const called=this.buses.update(dt,position,this.cameraYaw,this.sound,this.traffic.crossingClear,this.busGateReady);
+      this.busGateReady=this.updateGates(dt,position,called);
+      this.traffic.update(dt,position,this.sound,this.cameraYaw,this.buses.reserveRoad);
       this.world.timestep = dt;
       this.world.step();
     }
@@ -144,7 +155,7 @@ export class Game {
       const x = Math.round(this.camera.position.x / 10)*10;
       const z = Math.round(this.camera.position.z / 10)*10;
       sun.target.position.set(x,0,z);
-      sun.position.set(x-38,48,z+12);
+      sun.position.set(x-47,24,z+12);
     }
     this.ui.update(
       this.player.position(),
