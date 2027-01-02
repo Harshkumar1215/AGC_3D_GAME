@@ -12,6 +12,29 @@
   </head>
   <body>
     <main id="game-root">
+      <section id="home-screen" aria-labelledby="home-title">
+        <div class="home-content">
+          <span class="home-kicker">AMRITSAR GROUP OF COLLEGES</span>
+          <h1 id="home-title">AGC: <span>THE OPEN WORLD</span></h1>
+          <p class="home-intro">Choose an experience to begin.</p>
+          <div class="home-cards">
+            <button id="campus-tour-card" class="home-card" type="button">
+              <span class="card-number">01</span>
+              <span class="card-label">EXPLORE</span>
+              <strong>CAMPUS TOUR</strong>
+              <small>Walk through the AGC campus in 3D</small>
+              <span class="card-action">START TOUR →</span>
+            </button>
+            <article class="home-card home-card-disabled" aria-disabled="true">
+              <span class="card-number">02</span>
+              <span class="card-label">UPCOMING</span>
+              <strong>SURVIVE HUNT</strong>
+              <small>A new challenge is coming soon</small>
+              <span class="card-action">COMING SOON</span>
+            </article>
+          </div>
+        </div>
+      </section>
       <div id="boot" role="status" style="position:fixed;inset:0;z-index:100;background:#102624;color:#fff;display:grid;place-items:center;font:16px system-ui;text-align:center">AGC - Loading campus...</div>
       <div id="game-view" aria-label="Interactive AGC campus 3D environment"></div>
       <div class="vignette" aria-hidden="true"></div>
