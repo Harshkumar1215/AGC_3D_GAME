@@ -68,6 +68,7 @@ function vehicleModel(kind: number) {
 }
 
 type Car = {
+  lane:number; target:number; progress:number; cooldown:number; cruise:number; offset:number;
   warned:boolean; s:number; speed:number; half:number; y:number; body:RAPIER.RigidBody;
   index:number; meshes:THREE.InstancedMesh[];
 };
@@ -77,7 +78,7 @@ export class Traffic {
   private time = 0;
   private readonly lamps = ['#ff2715','#ffb000','#00fa70'].map(color =>
     new THREE.MeshBasicMaterial({color,toneMapped:false}));
-  private readonly lanes: {direction:number; z:number; limit:number; cars:Car[]}[] = [];
+  private readonly roads: {direction:number; centers:number[]; cars:Car[]}[] = [];
   private readonly transform = new THREE.Object3D();
 
   constructor(scene:THREE.Scene, world:RAPIER.World) {
@@ -134,26 +135,33 @@ export class Traffic {
       }
       return {...model,meshes,count:0};
     });
-    [14.7,21,33,43].forEach((z,lane)=>{
-      const direction = lane<2 ? 1 : -1;
-      const cars: Car[] = [];
-      for (let i=0;i<6;i++) {
-        const model = models[(i+lane)%3];
-        const index = model.count++;
-        const s = wrap(-12 + i*loop/6 - lane*1.5);
+    // Lane zero is the left-hand driving lane on each carriageway.
+    // Leave the outer shoulders clear for campus buses.
+    for(const direction of [1,-1]){
+      const centers=direction===1 ? [14.9,20,25] : [43.1,38,33];
+      const cars:Car[]=[];
+      for(let i=0;i<12;i++){
+        const lane=i%3;
+        const kind=(Math.floor(i/3)+lane+(direction===1?0:1))%3;
+        const model=models[kind];
+        const index=model.count++;
+        const s=wrap(-68+Math.floor(i/3)*loop/4+lane*13+5*Math.sin(i*17+direction));
+        const offset=.29*Math.sin(i*5+direction);
+        const z=centers[lane]+offset;
+        const cruise=[14.8,11.7,8.4][kind]+1.55*Math.cos(i*9+direction);
         const y = model.height/2;
         const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(direction*s,y,z));
         world.createCollider(RAPIER.ColliderDesc.cuboid(model.length/2,y,0.94),body);
         model.meshes[0].setColorAt(index,new THREE.Color(paint[(i+lane*2)%paint.length]));
-        cars.push({warned:false,s,speed:0,half:model.length/2,y,body,index,meshes:model.meshes});
+        cars.push({lane,target:lane,progress:0,cooldown:0,cruise,offset,warned:false,s,speed:s< -24||s>0?cruise*.75:0,half:model.length/2,y,body,index,meshes:model.meshes});
       }
-      this.lanes.push({direction,z,cars,limit:[8,11,10,8][lane]});
-    });
+      this.roads.push({direction,centers,cars});
+    }
     this.update(0,new THREE.Vector3());
   }
 
   get crossingClear(){
-    return this.lanes.every(({cars})=>cars.every(c=>Math.abs(c.s)>19+c.half));
+    return this.roads.every(({cars})=>cars.every(c=>Math.abs(c.s)>19+c.half));
   }
 
   update(dt:number,player:THREE.Vector3,sound?:RoadAudio,yaw=0,reserve=false) {
@@ -162,16 +170,53 @@ export class Traffic {
     this.time = (this.time+dt)%21;
     const phase = reserve || this.time<7 ? 0 : this.time<18 ? 2 : 1;
     this.lamps.forEach((m,i)=>m.color.set(['#ff2715','#ffb000','#00fa70'][i]).multiplyScalar(i===phase?3:0.035));
-    for (const {cars,direction,z,limit} of this.lanes) {
-      cars.forEach((car,i)=>{
-        const next = cars[(i+1)%cars.length];
-        let gap = (next.s-car.s+loop)%loop-car.half-next.half-1.8;
+    for (const {cars,direction,centers} of this.roads) {
+      // During a merge, both lanes are reserved. Check the circular road
+      // distance so a car wrapping at the world boundary is still visible.
+      const space=(car:Car,lane:number)=>{
+        let ahead=loop, behind=loop, leader=car.cruise, rearSpeed=0;
+        for(const other of cars){
+          if(other===car || (other.lane!==lane && other.target!==lane))continue;
+          const distance=(other.s-car.s+loop)%loop;
+          const margin=other.half+car.half;
+          if(distance-margin<ahead){ahead=distance-margin;leader=other.speed;}
+          if(loop-distance-margin<behind){behind=loop-distance-margin;rearSpeed=other.speed;}
+        }
+        return {ahead,behind,leader,rearSpeed};
+      };
+      for(const car of cars){
+        car.cooldown=Math.max(0,car.cooldown-dt);
+        const current=space(car,car.lane);
+        const passing=current.ahead<32 && car.cruise>current.leader+1.2;
+        // Finish before the crossing. Never weave through a queue at red.
+        if(car.lane===car.target && car.cooldown===0 && car.speed>4 &&
+           (car.s>14 || car.s<(reserve?-51:-39)) && current.ahead>4){
+          const right=car.lane+1,left=car.lane-1;
+          for(const lane of passing?[right,left]:[left]){
+            if(lane<0 || lane>=centers.length)continue;
+            const next=space(car,lane);
+            const rearGap=6+Math.max(0,next.rearSpeed-car.speed)*2;
+            const frontGap=9+Math.max(0,car.speed-next.leader)*1.8;
+            if(next.behind<rearGap || next.ahead<frontGap)continue;
+            if(passing ? next.ahead<current.ahead+5 : next.ahead<35 || next.behind<14)continue;
+            const person=direction*player.x-car.s;
+            if(person> -5 && person<35 && Math.abs(player.z-centers[lane])<4)continue;
+            car.target=lane;
+            break;
+          }
+        }
+        const changing=car.target!==car.lane;
+        const clearance=changing?Math.min(current.ahead,space(car,car.target).ahead):current.ahead;
+        let gap=clearance-1.9;
+        const limit=car.cruise;
+        const from=centers[car.lane]+car.offset,to=centers[car.target]+car.offset;
+        let z=THREE.MathUtils.lerp(from,to,THREE.MathUtils.smoothstep(car.progress,0,1));
         const front = car.s+car.half;
         const line = (reserve?-21:stopLine)-front;
         if (line>=-0.001 && (phase===0 || (phase===1 && line+0.001>=car.speed**2/10)))
           gap = Math.min(gap,line);
         const pedestrian = direction*player.x-front;
-        const lateral=Math.abs(player.z-z);
+        const lateral=Math.max(0,Math.min(z,to)-player.z,player.z-Math.max(z,to));
         if (lateral>2.3 || pedestrian<0 || pedestrian>22) car.warned=false;
         if (lateral<1.9 && pedestrian>=0 && pedestrian-1.4<gap) {
           // Only the approaching driver whose path is blocked may warn once.
@@ -185,21 +230,34 @@ export class Traffic {
         }
         const target = Math.min(limit,Math.sqrt(9*Math.max(0,gap)));
         car.speed = Math.max(car.speed-5*dt,Math.min(target,car.speed+3*dt));
-        const s = car.s+Math.max(0,Math.min(gap,car.speed*dt));
+        const travel=Math.max(0,Math.min(gap,car.speed*dt));
+        const s=car.s+travel;
         car.s = wrap(s);
+        // Travel along a smooth 22 m arc. A stopped car cannot slide sideways.
+        const previousZ=z;
+        if(changing){
+          car.progress=Math.min(1,car.progress+travel/22);
+          z=THREE.MathUtils.lerp(from,to,THREE.MathUtils.smoothstep(car.progress,0,1));
+          if(car.progress>=1){
+            car.lane=car.target;
+            car.progress=0;
+            car.cooldown=3.5;
+          }
+        }
         const x = direction*car.s;
         activity+=car.speed/limit/(1+((x-player.x)**2+(z-player.z)**2)/125);
         // Teleport at the loop boundary without sweeping across the whole road.
         if (s>=loop/2) car.body.setTranslation({x,y:car.y,z},true);
         car.body.setNextKinematicTranslation({x,y:car.y,z});
         this.transform.position.set(x,0.02,z);
-        this.transform.rotation.y = direction===1 ? 0 : Math.PI;
+        this.transform.rotation.y=(direction===1?0:Math.PI)-Math.atan2(direction*(z-previousZ),Math.max(.001,travel));
+        car.body.setNextKinematicRotation(this.transform.quaternion);
         this.transform.updateMatrix();
         for (const mesh of car.meshes) {
           mesh.setMatrixAt(car.index,this.transform.matrix);
           mesh.instanceMatrix.needsUpdate = true;
         }
-      });
+      }
     }
     sound?.update(player.z,Math.min(1,activity/2));
   }
