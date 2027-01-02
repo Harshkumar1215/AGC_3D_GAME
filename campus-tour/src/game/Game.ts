@@ -83,7 +83,7 @@ export class Game {
     sun.target.position.set(0, 0, 12);
     this.scene.add(sun.target);
 
-    const sky = new HDRLoader().loadAsync('./public/surfaces/sky.hdr').then(texture => {
+    const sky = new HDRLoader().loadAsync('../shared/textures/sky.hdr').then(texture => {
       texture.mapping = THREE.EquirectangularReflectionMapping;
       this.scene.background = this.scene.environment = texture;
       this.scene.backgroundIntensity = 0.84;

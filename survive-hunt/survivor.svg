@@ -1,0 +1,33 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900">
+<defs>
+<linearGradient id="cloth" x2="1" y2=".4"><stop stop-color="#833924"/><stop offset=".15" stop-color="#382f2a"/><stop offset=".58" stop-color="#151b1e"/><stop offset="1" stop-color="#070c0f"/></linearGradient>
+<linearGradient id="metal" x2=".4" y2="1"><stop stop-color="#988579"/><stop offset=".32" stop-color="#464945"/><stop offset="1" stop-color="#151818"/></linearGradient>
+<linearGradient id="lens" x2=".2" y2="1"><stop stop-color="#321912"/><stop offset=".45" stop-color="#a53815"/><stop offset=".49" stop-color="#ffc576"/><stop offset=".6" stop-color="#fa5221"/><stop offset="1" stop-color="#481e1b"/></linearGradient>
+<pattern id="mesh" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.6" fill="#060809"/></pattern>
+<pattern id="rib" width="6" height="9" patternUnits="userSpaceOnUse"><path d="M0 1H6" stroke="#72695e" stroke-width="3"/></pattern>
+<filter id="noise"><feTurbulence baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+<g id="filter"><rect x="-55" y="-54" width="126" height="109" rx="24" fill="url(#metal)" stroke="#090d0e" stroke-width="7"/><rect x="24" y="-48" width="32" height="96" fill="url(#rib)"/><circle r="56" fill="#222525" stroke="#776259" stroke-width="4"/><circle r="47" fill="url(#mesh)" stroke="#090d0e" stroke-width="6"/><circle r="32" fill="none" stroke="#0d1113" stroke-width="3"/></g>
+</defs>
+<circle cx="380" cy="410" r="323" fill="#f54a20"/>
+<path fill="url(#cloth)" stroke="#cd5931" stroke-width="4" d="M9 905L83 651Q91 580 220 534L244 498L211 383L230 255Q257 119 390 110Q510 93 569 226L622 394L602 470L734 545L815 751V905Z"/>
+<path fill="#090b0c" d="M235 376Q243 241 336 216L451 232L528 311L512 456L393 585L256 510Z"/>
+<path fill="url(#cloth)" d="M221 371L257 205L371 119L482 130L541 245L563 356L443 250L321 237Z"/>
+<path d="M229 331L290 230L362 209L465 225L532 304M247 260L304 179L370 143M242 319L332 225L444 243L510 297" fill="none" stroke="#ff9150" stroke-opacity=".45" stroke-width="4"/>
+<path fill="#343839" stroke="#111" stroke-width="10" d="M245 328L313 268L463 278L506 331L462 455L383 519L270 470Z"/>
+<path fill="url(#lens)" stroke="#090d0e" stroke-width="14" d="M246 331L297 310L320 380L281 399L251 377ZM329 322L455 307L468 359L401 402L350 381Z"/>
+<path d="M254 343L288 328M344 336L444 322L419 340" stroke="#ffdac4" stroke-width="5" fill="none"/>
+<path fill="url(#metal)" stroke="#0b0e10" stroke-width="7" d="M278 413L322 361L373 404L413 477L318 528L255 479Z"/>
+<use href="#filter" transform="translate(255 455) scale(.59 .84)"/>
+<use href="#filter" transform="translate(439 444) rotate(-19)"/>
+<use href="#filter" transform="translate(310 486) scale(.74 .83)"/>
+<path fill="url(#cloth)" d="M505 326L581 416L523 518L415 599L256 541L473 487Z"/>
+<path d="M230 516L352 574L550 487L639 526L455 661L298 644Z" fill="#141719"/>
+<path d="M569 488L420 581L274 555M535 514L399 614L308 599M566 310L583 436L543 472" stroke="#423d37" stroke-width="9" fill="none"/>
+<path d="M159 580L269 550L325 703L479 703L593 528L709 569L588 904H183Z" fill="url(#metal)" stroke="#0a0f12" stroke-width="13"/>
+<path d="M218 575L295 774M634 560L542 748" stroke="#111619" stroke-width="74"/>
+<path d="M218 575L295 774M634 560L542 748" stroke="#47433b" stroke-width="54" stroke-dasharray="7 5"/>
+<path d="M190 686L557 656L599 900H138Z" fill="#222729" stroke="#090d0e" stroke-width="12"/>
+<path d="M188 747L553 717M178 798L560 768M167 850L572 820" stroke="#101315" stroke-width="23" stroke-dasharray="49 5"/>
+<path d="M339 693L413 687" stroke="#fd632f" stroke-width="10"/>
+<rect width="800" height="900" filter="url(#noise)" opacity=".18" style="mix-blend-mode:overlay"/>
+</svg>

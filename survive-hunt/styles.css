@@ -1,0 +1,92 @@
+﻿*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--hot:#ff6239;--line:#ffffff38}
+body{margin:0;background:#090d10;color:#fffaf1;font:17px "Segoe UI",Arial,sans-serif;min-height:100svh;display:flex;flex-direction:column;padding:0 6vw}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(0deg,#080b0f 3%,transparent 32%),linear-gradient(90deg,#090d10 12%,transparent 65%),url(./survivor.svg) right 7% bottom / auto 100% no-repeat,radial-gradient(ellipse at 76% 38%,#764436,#202125 51%,#090d10)}
+a,button{font:inherit;letter-spacing:inherit;color:inherit;text-decoration:none;border:0;background:none;cursor:pointer;padding:10px 0}
+a:hover,button:hover,.label,em,#credits{color:var(--hot)}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+header,footer,nav a,section button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer,#screen>a,.label{font:bold 14px Consolas,monospace;letter-spacing:1.2px}
+header,footer{padding:12px 0;background:#090d10ed;margin:0 -6vw;padding-inline:6vw}
+header{border-bottom:1px solid var(--line)}
+footer{border-top:1px solid var(--line)}
+main{flex:1;position:relative;padding:4vh 0}
+#home{display:flex;flex-direction:column;justify-content:center}
+h1,h2,nav,.mission strong{font-family:Impact,"Arial Black",Arial,sans-serif;font-weight:1000;text-transform:uppercase}
+h1{font-size:clamp(70px,min(12vw,13vh),155px);line-height:.89;letter-spacing:-.045em;margin:18px 0 4vh;transform:skew(-5deg);width:fit-content;text-shadow:0 4px 24px #07090a}
+em{font-style:normal}
+nav{width:min(355px,100%);display:grid;gap:5px;letter-spacing:1.5px}
+nav a,section button,.action{background:#14191ef7;border:1px solid var(--line);padding:14px 20px;min-height:48px}
+nav a:hover,section button:hover{border-color:var(--hot)}
+nav a:first-child,.action{background:var(--hot);color:#0b0d0e;font-weight:900}
+nav a:first-child:hover,.action:hover{background:#fff;color:black}
+b{font:16px monospace}
+.mission{position:absolute;right:0;bottom:6vh;background:#080b0ef5;border-left:4px solid var(--hot);padding:18px 24px}
+.mission strong{display:block;font-size:32px;margin:4px 0;color:white}
+.health{background:repeating-linear-gradient(90deg,var(--hot) 0 9%,transparent 9% 10%);height:6px;margin-top:8px}
+#screen{background:#090d10f7;padding:4vh 6vw;margin:0 -6vw}
+h2{font-size:clamp(38px,6vw,72px);margin:22px 0;outline:none!important}
+section{line-height:1.6;max-width:1000px}
+section button{width:100%;font-weight:700;text-align:left}
+section label{display:block;background:#191f24;padding:18px;margin:14px 0;max-width:620px}
+input[type=range]{display:block;width:100%;margin-top:15px}
+input{accent-color:var(--hot)}
+small{color:#e0e5e9;font-size:15px}
+.selected{color:var(--hot);border-color:var(--hot)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:10px;margin-top:16px}
+.action{display:inline-block}
+@media(max-width:760px){
+header span,footer a:last-child{display:none}
+body:before{background:linear-gradient(0deg,#090d10 16%,transparent 60%),linear-gradient(90deg,#090d10bf,transparent),url(./survivor.svg) right -16vw top 4vh / auto 64vh no-repeat,#242125}
+.mission{position:static;margin-top:18px}
+h1{font-size:clamp(52px,14vw,84px);margin-bottom:12vh}
+header,footer{font-size:12px;letter-spacing:.4px}
+}
+@media(max-height:540px) and (min-width:580px){
+#home{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:14px 0}
+#home>.label{display:none}h1{font-size:9vw;margin:0}
+.mission{position:static;font-size:14px;padding:9px;margin-top:6px}
+.mission strong{font-size:20px}
+header,footer{padding-block:2px}nav a{padding:8px 12px;min-height:40px}
+}
+
+/* Armory inspection screen */
+#screen:has(.rack){padding:14px 5vw;display:flex;flex-direction:column;background:#0d1217}
+#screen:has(.rack)>a{align-self:start}
+#screen:has(.rack) h2{position:absolute;right:5vw;top:18px;margin:0;font-size:24px}
+section:has(.rack){display:flex;flex-direction:column;flex:1;max-width:none;min-width:0}
+.inspection{flex:1;display:flex;flex-direction:column}
+.model{flex:1;min-height:155px;position:relative;background:radial-gradient(ellipse,#374752aa,transparent 72%),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 50px),repeating-linear-gradient(#ffffff05 0 1px,transparent 1px 50px)}
+.model svg{position:absolute;inset:8% 6%;height:84%;width:88%;filter:drop-shadow(0 15px 10px #0009)}
+.gun-info{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4vw;align-items:center;padding:15px 2vw;background:#171f25;border-top:1px solid var(--line)}
+.gun-info h3{font:900 30px Arial;margin:0}
+.gun-info small{color:var(--hot)}
+.gun-info strong{float:right}
+.gun-info i{display:block;height:7px;margin-top:7px;background:linear-gradient(90deg,var(--hot) var(--level),#39434a var(--level))}
+.rack-title{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font:14px monospace;letter-spacing:2px}
+.rack-title button{width:48px;min-height:38px;padding:0;justify-content:center;font:28px Arial}
+.rack{position:relative;display:flex;overflow-x:auto;gap:10px;padding-bottom:8px;scrollbar-color:var(--hot) #20262a}
+.rack button{flex:0 0 clamp(132px,13vw,210px);flex-direction:column;justify-content:center;background:#1c252c;padding:10px;gap:4px;line-height:1.2}
+.rack svg{width:100%;height:56px}
+.rack button[aria-pressed=true]{border-color:var(--hot);box-shadow:inset 0 -4px var(--hot);color:var(--hot);background:#29353e}
+.rack button:focus-visible{outline-offset:-4px}
+@media(max-width:720px){
+.gun-info{grid-template-columns:1fr 1fr;font-size:14px;gap:10px;padding:12px}
+.gun-info>div:first-child{grid-column:span 2}
+.gun-info h3{font-size:24px}
+.gun-info small{font-size:13px}
+}
+@media(max-height:540px) and (orientation:landscape){
+body:has(#screen:not([hidden]) .rack) :is(header,footer){display:none}
+#screen:has(.rack){padding-block:2px}
+#screen:has(.rack) h2{top:8px;font-size:19px}
+.model{min-height:88px}
+.gun-info{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 10px;font-size:13px}
+.gun-info>div:first-child{grid-column:auto}
+.gun-info h3{font-size:18px}
+.gun-info small{font-size:12px}
+.rack-title{margin:3px 0}
+.rack button{padding:5px;font-size:14px}
+.rack svg{height:33px}
+}

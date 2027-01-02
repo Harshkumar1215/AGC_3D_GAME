@@ -16,7 +16,7 @@ export class RoadAudio {
     slider.addEventListener('input',adjust);
     adjust();
     const load = async (name:string) => {
-      const res = await fetch('./public/audio/'+name+'.wav');
+      const res = await fetch('../shared/audio/'+name+'.wav');
       if (!res.ok) throw new Error('Missing traffic sound: '+name);
       return ctx.decodeAudioData(await res.arrayBuffer());
     };

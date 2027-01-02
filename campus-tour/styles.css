@@ -140,6 +140,132 @@ button { color: inherit; cursor: pointer; }
   .objective-banner { top: calc(max(14px,env(safe-area-inset-top)) + 52px); left: auto; right: 12px; transform: none; min-width: 0; width: calc(100% - 163px); padding: 8px; }
 }
 
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  color: #f2f1e9;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(194,154,109,.22), transparent 30%),
+    radial-gradient(circle at 82% 76%, rgba(74,112,91,.32), transparent 34%),
+    linear-gradient(135deg, #091512, #15251f 58%, #101512);
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+#boot::before,
+#boot::after {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border: 1px solid rgba(235,231,210,.12);
+  border-radius: 50%;
+}
+#boot::before { top: -155px; right: -90px; }
+#boot::after { bottom: -170px; left: -105px; }
+#boot::before,
+#boot::after {
+  animation: boot-ring-pulse 4s ease-in-out infinite;
+}
+.boot-card {
+  position: relative;
+  width: min(430px, 100%);
+  padding: 42px 34px;
+  text-align: center;
+  border: 1px solid rgba(235,231,210,.22);
+  border-radius: 18px;
+  background: rgba(16,24,20,.76);
+  box-shadow: 0 28px 90px rgba(0,0,0,.42);
+  backdrop-filter: blur(12px);
+}
+.boot-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 20%, rgba(212,179,138,.18), transparent 55%);
+  background-size: 220% 100%;
+  animation: boot-shimmer 2.8s linear infinite;
+  mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  padding: 1px;
+}
+.boot-orbit {
+  width: 94px;
+  height: 94px;
+  margin: 0 auto 18px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.boot-orbit-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(212,179,138,.18);
+  border-top-color: #d3b38b;
+  border-right-color: rgba(212,179,138,.45);
+  border-radius: 50%;
+  animation: boot-spin 2.2s linear infinite;
+}
+.boot-orbit-ring::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d3b38b;
+  box-shadow: 0 0 14px #d3b38b;
+}
+.boot-mark {
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(212,179,138,.72);
+  border-radius: 50%;
+  color: #d4b38a;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.08em;
+  box-shadow: 0 0 35px rgba(194,154,109,.12);
+  animation: boot-mark-pulse 2s ease-in-out infinite;
+}
+.boot-kicker { color: #d3b38b; font: 9px monospace; letter-spacing: .22em; }
+.boot-card h1 { margin: 13px 0 24px; font-size: clamp(24px, 5vw, 38px); letter-spacing: .12em; }
+.boot-progress-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.boot-line { height: 6px; overflow: hidden; border-radius: 6px; background: rgba(255,255,255,.12); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
+.boot-line span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8f6b4b, #d3b38b, #f2dec1);
+  box-shadow: 0 0 14px rgba(212,179,138,.65);
+  transition: width .18s ease-out;
+}
+#boot-progress-text { min-width: 40px; color: #d8bea1; font: 11px monospace; text-align: right; }
+.boot-card p { margin: 18px 0 0; color: #bdc1b7; font-size: 12px; letter-spacing: .04em; }
+#boot.boot-ready .boot-card { animation: boot-complete .5s ease forwards; }
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+@keyframes boot-ring-pulse {
+  50% { transform: scale(1.08); opacity: .55; }
+}
+@keyframes boot-mark-pulse {
+  50% { box-shadow: 0 0 45px rgba(194,154,109,.28); transform: scale(1.035); }
+}
+@keyframes boot-shimmer {
+  to { background-position: -220% 0; }
+}
+@keyframes boot-complete {
+  to { transform: scale(1.04); opacity: 0; }
+}
+
 #home-screen {
   position: fixed;
   inset: 0;
